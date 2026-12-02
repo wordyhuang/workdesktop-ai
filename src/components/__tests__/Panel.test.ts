@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -455,5 +455,366 @@ describe('WdPanel fullscreenable 专注模式（原地全屏）', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/components/styles/Panel.vue'), 'utf-8')
     expect(source).toContain('--wd-panel-fullscreen-z-index')
     expect(source).toContain('--wd-panel-fullscreen-mask-color')
+  })
+})
+
+describe('WdPanel fullscreen 全屏插槽', () => {
+  let wrappers: Array<{ unmount: () => void }> = []
+
+  afterEach(() => {
+    wrappers.forEach((w) => w.unmount())
+    wrappers = []
+    document.body.style.overflow = ''
+  })
+
+  function mountFs(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+    const wrapper = mount(WdPanel, {
+      props: { title: '专注面板', fullscreenable: true, ...props },
+      slots
+    })
+    wrappers.push(wrapper)
+    return wrapper
+  }
+
+  it('非全屏态：渲染默认内容，#fullscreen 插槽不渲染', () => {
+    const wrapper = mountFs(
+      {},
+      { default: () => '普通主体内容', fullscreen: '<div class="fs-view">全屏视图</div>' }
+    )
+    expect(wrapper.find('.wd-panel__body').text()).toContain('普通主体内容')
+    expect(wrapper.find('.fs-view').exists()).toBe(false)
+  })
+
+  it('进入全屏：默认内容销毁，渲染 #fullscreen 插槽内容', async () => {
+    const wrapper = mountFs(
+      {},
+      { default: () => '普通主体内容', fullscreen: '<div class="fs-view">全屏视图</div>' }
+    )
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.fs-view').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('普通主体内容')
+  })
+
+  it('退出全屏：恢复默认内容，#fullscreen 插槽内容销毁', async () => {
+    const wrapper = mountFs(
+      {},
+      { default: () => '普通主体内容', fullscreen: '<div class="fs-view">全屏视图</div>' }
+    )
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen')
+    expect(wrapper.find('.fs-view').exists()).toBe(false)
+    expect(wrapper.find('.wd-panel__body').text()).toContain('普通主体内容')
+  })
+
+  it('footer 与 #fullscreen 共存：全屏时 footer 一并替换；退出后 footer 恢复', async () => {
+    const wrapper = mountFs(
+      {},
+      {
+        default: () => '普通主体内容',
+        footer: '<div class="panel-foot">底部操作</div>',
+        fullscreen: '<div class="fs-view">全屏视图</div>'
+      }
+    )
+    expect(wrapper.find('.panel-foot').exists()).toBe(true)
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.fs-view').exists()).toBe(true)
+    expect(wrapper.find('.panel-foot').exists()).toBe(false)
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.panel-foot').exists()).toBe(true)
+    expect(wrapper.find('.fs-view').exists()).toBe(false)
+  })
+
+  it('未提供 #fullscreen 插槽：全屏时默认内容照常渲染（既有行为不变）', async () => {
+    const wrapper = mountFs({}, { default: () => '普通主体内容' })
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.wd-panel__body').text()).toContain('普通主体内容')
+  })
+
+  it('初始 fullscreen=true：挂载即渲染 #fullscreen 插槽内容', async () => {
+    const wrapper = mountFs(
+      { fullscreen: true },
+      { default: () => '普通主体内容', fullscreen: '<div class="fs-view">全屏视图</div>' }
+    )
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.fs-view').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('普通主体内容')
+  })
+})
+
+describe('WdPanel fullscreen-trigger 全屏触发器插槽', () => {
+  function mountTrigger(slots: Record<string, unknown>, props: Record<string, unknown> = {}) {
+    return mount(WdPanel, {
+      props: { title: '专注面板', fullscreenable: true, ...props },
+      slots
+    })
+  }
+  afterEach(() => {
+    document.body.style.overflow = ''
+  })
+
+  it('提供插槽时内置触发器不渲染，自定义元素渲染', async () => {
+    const wrapper = mountTrigger({
+      default: () => '普通主体内容',
+      'fullscreen-trigger': '<button class="my-trigger">全屏</button>'
+    })
+    await nextTick()
+    expect(wrapper.find('.wd-panel__fullscreen-trigger').exists()).toBe(false)
+    expect(wrapper.find('.my-trigger').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('点击自定义元素（作用域 toggle）进入全屏，作用域 fullscreen 变 true', async () => {
+    let toggleFn: () => void = () => {}
+    const wrapper = mountTrigger({
+      default: () => '普通主体内容',
+      'fullscreen-trigger': ({ fullscreen, toggle }: { fullscreen: boolean; toggle: () => void }) => {
+        toggleFn = toggle
+        return h('button', { class: 'my-trigger' }, fullscreen ? '退出专注' : '进入专注')
+      }
+    })
+    await nextTick()
+    expect(wrapper.find('.my-trigger').text()).toBe('进入专注')
+    toggleFn()
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.my-trigger').text()).toBe('退出专注')
+    wrapper.unmount()
+  })
+
+  it('再次点击退出全屏，作用域 fullscreen 变 false', async () => {
+    let toggleFn: () => void = () => {}
+    const wrapper = mountTrigger({
+      default: () => '普通主体内容',
+      'fullscreen-trigger': ({ fullscreen, toggle }: { fullscreen: boolean; toggle: () => void }) => {
+        toggleFn = toggle
+        return h('button', { class: 'my-trigger' }, fullscreen ? '退出专注' : '进入专注')
+      }
+    })
+    await nextTick()
+    toggleFn()
+    await settle()
+    toggleFn()
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen')
+    expect(wrapper.find('.my-trigger').text()).toBe('进入专注')
+    wrapper.unmount()
+  })
+
+  it('未提供插槽：内置触发器照常渲染（向后兼容）', async () => {
+    const wrapper = mountTrigger({ default: () => '普通主体内容' })
+    await nextTick()
+    expect(wrapper.find('.wd-panel__fullscreen-trigger').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('fullscreenable=false：即使提供插槽也不渲染', async () => {
+    const wrapper = mount(WdPanel, {
+      props: { title: '普通面板', fullscreenable: false },
+      slots: { default: () => '普通主体内容', 'fullscreen-trigger': '<button class="my-trigger">全屏</button>' }
+    })
+    await nextTick()
+    expect(wrapper.find('.my-trigger').exists()).toBe(false)
+    expect(wrapper.find('.wd-panel__fullscreen-trigger').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('WdPanel fullscreenTarget 全屏目标位置', () => {
+  /** 挂载到指定容器（默认 body），用于容器全屏的 DOM 归属断言 */
+  function mountTarget(props: Record<string, unknown> = {}, host?: HTMLElement) {
+    return mount(WdPanel, {
+      attachTo: host ?? document.body,
+      props: { title: '专注面板', fullscreenable: true, ...props }
+    })
+  }
+
+  afterEach(() => {
+    document.body.style.overflow = ''
+    document.querySelectorAll('.wd-fullscreen-host').forEach((n) => n.classList.remove('wd-fullscreen-host'))
+    document.querySelectorAll('#fs-host, #fs-host-auto').forEach((n) => n.remove())
+  })
+
+  it("默认 'document'：全屏态无容器类、遮罩在 body、锁 body 滚动（回归）", async () => {
+    const wrapper = mountTarget()
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen-container')
+    expect(document.body.querySelector('.wd-panel__fullscreen-mask')).not.toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+    wrapper.unmount()
+  })
+
+  it("'window'：进入时调用 requestFullscreen，成功后进入全屏且不锁 body", async () => {
+    const wrapper = mountTarget({ fullscreenTarget: 'window' })
+    await nextTick()
+    const el = wrapper.find('.wd-panel').element as HTMLElement & { requestFullscreen?: ReturnType<typeof vi.fn> }
+    const reqSpy = vi.fn().mockResolvedValue(undefined)
+    el.requestFullscreen = reqSpy
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await flushPromises()
+    await settle()
+    expect(reqSpy).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen-container')
+    expect(document.body.style.overflow).not.toBe('hidden')
+    wrapper.unmount()
+  })
+
+  it("'window'：浏览器原生退出（ESC 触发 fullscreenchange）时同步回常规态", async () => {
+    const wrapper = mountTarget({ fullscreenTarget: 'window' })
+    await nextTick()
+    const el = wrapper.find('.wd-panel').element as HTMLElement & { requestFullscreen?: ReturnType<typeof vi.fn> }
+    el.requestFullscreen = vi.fn().mockResolvedValue(undefined)
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await flushPromises()
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    document.dispatchEvent(new Event('fullscreenchange'))
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen')
+    expect(wrapper.emitted('update:fullscreen')?.at(-1)).toEqual([false])
+    wrapper.unmount()
+  })
+
+  it("'window'：requestFullscreen 被拒绝时保持常规态", async () => {
+    const wrapper = mountTarget({ fullscreenTarget: 'window' })
+    await nextTick()
+    const el = wrapper.find('.wd-panel').element as HTMLElement & { requestFullscreen?: ReturnType<typeof vi.fn> }
+    el.requestFullscreen = vi.fn().mockRejectedValue(new Error('denied'))
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await flushPromises()
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen')
+    expect(wrapper.emitted('update:fullscreen')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it("'container' + fullscreenContainer selector：全屏态加容器类、遮罩迁移到容器内，退出恢复", async () => {
+    const host = document.createElement('div')
+    host.id = 'fs-host'
+    host.style.position = 'relative'
+    document.body.appendChild(host)
+    const wrapper = mountTarget(
+      { fullscreenTarget: 'container', fullscreenContainer: '#fs-host' },
+      host
+    )
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen-container')
+    expect(document.querySelector('#fs-host .wd-panel__fullscreen-mask')).not.toBeNull()
+    // 容器已有定位（inline relative）→ 无需补定位类
+    expect(host.classList.contains('wd-fullscreen-host')).toBe(false)
+    // 退出恢复
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen')
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen-container')
+    expect(document.querySelector('#fs-host .wd-panel__fullscreen-mask')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it("'container' 未指定 fullscreenContainer：自动选中最近的可定位祖先", async () => {
+    const host = document.createElement('div')
+    host.id = 'fs-host-auto'
+    host.style.position = 'relative'
+    document.body.appendChild(host)
+    const wrapper = mountTarget({ fullscreenTarget: 'container' }, host)
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen-container')
+    expect(document.querySelector('#fs-host-auto .wd-panel__fullscreen-mask')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it("'container'：容器为 static 时自动补 wd-fullscreen-host 定位类，退出后移除", async () => {
+    const host = document.createElement('div')
+    host.id = 'fs-host'
+    document.body.appendChild(host)
+    const wrapper = mountTarget({ fullscreenTarget: 'container', fullscreenContainer: '#fs-host' }, host)
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(host.classList.contains('wd-fullscreen-host')).toBe(true)
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(host.classList.contains('wd-fullscreen-host')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it("'container' 无可定位祖先：回退 document 全屏（遮罩在 body、锁滚动）", async () => {
+    const wrapper = mountTarget({ fullscreenTarget: 'container' })
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-panel').classes()).toContain('is-fullscreen')
+    expect(wrapper.find('.wd-panel').classes()).not.toContain('is-fullscreen-container')
+    expect(document.body.querySelector('.wd-panel__fullscreen-mask')).not.toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+    wrapper.unmount()
+  })
+
+  it("'container'：进入时快照容器高度补 min-height 防塌缩，退出后恢复原值", async () => {
+    const host = document.createElement('div')
+    host.id = 'fs-host'
+    host.style.position = 'relative'
+    document.body.appendChild(host)
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      width: 620, height: 200, left: 0, top: 0, right: 620, bottom: 200, x: 0, y: 0, toJSON: () => ({})
+    } as DOMRect)
+    const wrapper = mountTarget({ fullscreenTarget: 'container', fullscreenContainer: '#fs-host' }, host)
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(host.style.minHeight).toBe('200px')
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(host.style.minHeight).toBe('')
+    wrapper.unmount()
+  })
+
+  it("'container'：content-box 容器按 padding/border 扣减 min-height", async () => {
+    const host = document.createElement('div')
+    host.id = 'fs-host'
+    host.style.position = 'relative'
+    host.style.padding = '16px'
+    document.body.appendChild(host)
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      width: 652, height: 232, left: 0, top: 0, right: 652, bottom: 232, x: 0, y: 0, toJSON: () => ({})
+    } as DOMRect)
+    const wrapper = mountTarget({ fullscreenTarget: 'container', fullscreenContainer: '#fs-host' }, host)
+    await nextTick()
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    // border-box 高 232 - 上下 padding 32 = content-box 200（min-height 在 content-box 容器上指 content 区）
+    expect(host.style.minHeight).toBe('200px')
+    wrapper.unmount()
+  })
+
+  it("'window'：requestFullscreen 悬挂（非手势场景 Promise 不落定）时连点不重复调用", async () => {
+    const wrapper = mountTarget({ fullscreenTarget: 'window' })
+    await nextTick()
+    const el = wrapper.find('.wd-panel').element as HTMLElement & { requestFullscreen?: ReturnType<typeof vi.fn> }
+    const reqSpy = vi.fn().mockReturnValue(new Promise(() => {}))
+    el.requestFullscreen = reqSpy
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await wrapper.find('.wd-panel__fullscreen-trigger').trigger('click')
+    await settle()
+    expect(reqSpy).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 })

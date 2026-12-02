@@ -304,6 +304,115 @@
         </el-table>
       </wd-panel>
     </demo-block>
+
+    <demo-block
+      title="全屏插槽"
+      desc="提供 #fullscreen 插槽后，全屏态内容区整体替换为插槽内容（default 与 footer 均不渲染），退出全屏后恢复默认渲染；未提供插槽的面板全屏时仍是原内容原地放大（对比示例）"
+      :code="code14"
+    >
+      <wd-panel title="普通面板" description="未提供 #fullscreen 插槽：全屏时原内容放大" fullscreenable>
+        <el-table :data="fsRows" border size="small">
+          <el-table-column prop="name" label="名称" width="140" />
+          <el-table-column prop="value" label="说明" />
+        </el-table>
+      </wd-panel>
+
+      <wd-panel
+        title="全屏视图面板"
+        description="提供 #fullscreen 插槽：全屏时显示专用视图，退出后恢复"
+        fullscreenable
+        style="margin-bottom: 0"
+      >
+        <p>常规态：这里是默认主体内容（进入全屏后不会显示）。</p>
+        <el-table :data="fsRows" border size="small" style="margin-top: 8px">
+          <el-table-column prop="name" label="名称" width="140" />
+          <el-table-column prop="value" label="说明" />
+        </el-table>
+        <template #footer>
+          <el-button size="small">常规态按钮（全屏时一并隐藏）</el-button>
+        </template>
+        <template #fullscreen>
+          <div class="demo-fullscreen-view">
+            <h3>全屏专用视图</h3>
+            <p>进入全屏后，内容区被 #fullscreen 插槽整体替换，footer 一并隐藏；布局与留白由插槽内容自行控制。</p>
+            <div class="demo-fullscreen-stats">
+              <div class="demo-fullscreen-stat">
+                <span class="num">128,400</span>
+                <span class="label">累计销售额</span>
+              </div>
+              <div class="demo-fullscreen-stat">
+                <span class="num">+12.6%</span>
+                <span class="label">环比增长</span>
+              </div>
+              <div class="demo-fullscreen-stat">
+                <span class="num">2,038</span>
+                <span class="label">订单数</span>
+              </div>
+              <div class="demo-fullscreen-stat">
+                <span class="num">98.2%</span>
+                <span class="label">完成率</span>
+              </div>
+            </div>
+            <p class="demo-fullscreen-tip">退出全屏（右上角关闭按钮）后恢复默认内容。</p>
+          </div>
+        </template>
+      </wd-panel>
+    </demo-block>
+
+    <demo-block
+      title="自定义全屏触发器"
+      desc="提供 #fullscreen-trigger 插槽后，右上角内置专注按钮不再渲染，改渲染自定义触发元素（作用域 { fullscreen, toggle }：fullscreen 为当前是否全屏，toggle 用于切换）；点击行为由插槽内容自行绑定，可与 #fullscreen 插槽叠加使用"
+      :code="code15"
+    >
+      <wd-panel title="自定义触发器面板" fullscreenable style="margin-bottom: 0">
+        <p>右上角没有内置按钮，触发入口是 extra 区的自定义文字按钮。</p>
+        <template #extra>
+          <span style="color: var(--el-text-color-secondary); font-size: 12px; margin-right: 8px">操作区：</span>
+        </template>
+        <template #fullscreen-trigger="{ fullscreen, toggle }">
+          <el-button size="small" type="primary" plain @click="toggle">
+            {{ fullscreen ? '退出专注模式' : '进入专注模式' }}
+          </el-button>
+        </template>
+        <template #fullscreen>
+          <div class="demo-fullscreen-view">
+            <h3>专注视图</h3>
+            <p>由自定义触发元素进入全屏；#fullscreen 插槽仍然生效，退出后恢复默认内容。</p>
+          </div>
+        </template>
+      </wd-panel>
+    </demo-block>
+
+    <demo-block
+      title="全屏目标位置"
+      desc="fullscreenTarget 指定全屏目标：document（默认）铺满文档视口并锁滚动；container 铺满 fullscreenContainer 指定的上级容器（未指定时自动找最近可定位祖先），遮罩同步迁移到容器内、容器外内容保持可见；window 调用浏览器原生全屏（需用户手势触发，ESC 退出自动同步）"
+      :code="code16"
+    >
+      <wd-panel title="视口全屏（默认）" description="fullscreenTarget 未设（document）" fullscreenable>
+        <p>铺满文档视口并锁定页面滚动，退出后恢复。</p>
+      </wd-panel>
+
+      <div class="demo-fs-host">
+        <wd-panel
+          title="容器全屏"
+          description="fullscreenTarget=container：铺满外层虚线容器"
+          fullscreenable
+          fullscreen-target="container"
+        >
+          <p>全屏时铺满外层容器（absolute），容器外内容保持可见；未指定 fullscreen-container 时自动找最近可定位祖先。</p>
+        </wd-panel>
+      </div>
+
+      <wd-panel
+        title="原生全屏"
+        description="fullscreenTarget=window：浏览器原生全屏"
+        fullscreenable
+        fullscreen-target="window"
+        style="margin-bottom: 0"
+      >
+        <p>调用浏览器原生全屏（Fullscreen API，需用户手势触发），隐藏浏览器工具栏；按 ESC 或再点右上角退出。</p>
+      </wd-panel>
+    </demo-block>
   </div>
 </template>
 
@@ -415,6 +524,56 @@ const code13 = `<!-- 开启 fullscreenable：右上角内置专注（全屏）�
   </el-table>
 </wd-panel>`
 
+const code14 = `<!-- 未提供 #fullscreen 插槽：全屏时原内容原地放大（默认行为） -->
+<wd-panel title="普通面板" fullscreenable>
+  <p>主体内容</p>
+</wd-panel>
+
+<!-- 提供 #fullscreen 插槽：全屏态内容区整体替换为插槽内容（default 与 footer 均不渲染），退出后恢复 -->
+<wd-panel title="全屏视图面板" fullscreenable>
+  <p>常规态主体内容</p>
+  <template #footer>
+    <el-button size="small">常规态按钮（全屏时一并隐藏）</el-button>
+  </template>
+  <template #fullscreen>
+    <div class="fs-view">
+      <h3>全屏专用视图</h3>
+      <p>全屏时内容区被该插槽整体替换，布局与留白由插槽内容自行控制。</p>
+    </div>
+  </template>
+</wd-panel>`
+
+const code15 = `<!-- 提供 #fullscreen-trigger 插槽：内置专注按钮不渲染，改渲染自定义触发元素 -->
+<!-- 作用域 { fullscreen, toggle }：fullscreen 为当前是否全屏，toggle 用于切换；点击行为自行绑定 -->
+<wd-panel title="自定义触发器面板" fullscreenable>
+  <p>主体内容</p>
+  <template #fullscreen-trigger="{ fullscreen, toggle }">
+    <el-button size="small" type="primary" plain @click="toggle">
+      {{ fullscreen ? '退出专注模式' : '进入专注模式' }}
+    </el-button>
+  </template>
+  <template #fullscreen>
+    <div class="fs-view">全屏专用视图（#fullscreen 插槽可叠加使用）</div>
+  </template>
+</wd-panel>`
+
+const code16 = `<!-- 默认 document：铺满文档视口并锁定页面滚动 -->
+<wd-panel title="视口全屏（默认）" fullscreenable>
+  <p>主体内容</p>
+</wd-panel>
+
+<!-- container：铺满指定的上级容器（未指定 fullscreen-container 时自动找最近可定位祖先） -->
+<div class="fs-host">
+  <wd-panel title="容器全屏" fullscreenable fullscreen-target="container">
+    <p>全屏时铺满外层容器（absolute），容器外内容保持可见。</p>
+  </wd-panel>
+</div>
+
+<!-- window：浏览器原生全屏（Fullscreen API，需用户手势触发，ESC 退出自动同步） -->
+<wd-panel title="原生全屏" fullscreenable fullscreen-target="window">
+  <p>主体内容</p>
+</wd-panel>`
+
 const code8 = `<!-- 默认 left：描述紧跟标题 -->
 <wd-panel title="居左（默认）" description="紧跟标题显示">
   <p>主体内容</p>
@@ -496,6 +655,12 @@ const focusRows = [
   { name: '滚动位置', value: '退出全屏后回到原位，滚动位置不变' }
 ]
 
+// 全屏插槽 demo 数据
+const fsRows = [
+  { name: '替换范围', value: '全屏态内容区整体替换，default 与 footer 均不渲染' },
+  { name: '退出恢复', value: '退出全屏后恢复默认内容渲染' }
+]
+
 function onChange(v: boolean) {
   ElMessage.info(v ? '面板已展开' : '面板已收起')
 }
@@ -517,6 +682,54 @@ function onChange(v: boolean) {
 }
 .demo-card-row .wd-panel {
   margin-bottom: 0;
+}
+/* 全屏插槽 demo：全屏专用视图样式（布局与留白由插槽内容自行控制的示范） */
+.demo-fullscreen-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+/* fullscreenTarget=container 演示容器：relative 定位上下文，容器全屏时面板铺满该区域 */
+.demo-fs-host {
+  position: relative;
+  border: 1px dashed var(--el-color-primary-light-5);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: var(--el-fill-color-lighter);
+}
+.demo-fullscreen-view h3 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  color: var(--wd-text-color-primary, #303133);
+}
+.demo-fullscreen-stats {
+  display: flex;
+  gap: 48px;
+  margin: 24px 0;
+}
+.demo-fullscreen-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.demo-fullscreen-stat .num {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--wd-color-primary, #409eff);
+}
+.demo-fullscreen-stat .label {
+  font-size: 13px;
+  color: var(--wd-text-color-secondary, #909399);
+}
+.demo-fullscreen-tip {
+  color: var(--wd-text-color-secondary, #909399);
+  font-size: 13px;
 }
 .example-page p {
   margin: 0;

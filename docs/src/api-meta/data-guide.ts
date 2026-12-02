@@ -23,7 +23,7 @@ export const guideData: ComponentMeta[] = [
         '不建议：需要用户在引导过程中实际操作目标元素的复杂教学（当前版本高亮区域虽可点击，但组件不跟踪操作结果、不会自动推进）。'
       ],
       notes: [
-        '步骤通过 `steps` 配置，每项的 `target` 支持 CSS 选择器字符串或元素引用；元素在文档中找不到时，该步面板回退为屏幕居中。',
+        '步骤通过 `steps` 配置，每项的 `target` 支持 CSS 选择器字符串或元素引用；元素在文档中找不到时，该步面板回退为屏幕居中。设置 `skipMissingTarget=true` 后，目标不存在的步骤会被自动跳过：沿导航方向落到最近的目标存在的步骤，前进方向找不到有效步骤则直接结束（触发 finish），后退方向耗尽则关闭（触发 close）。',
         '高亮样式 `highlight`：`rect` 矩形（默认）/ `circle` 圆形（适合头像、圆形按钮）/ `none` 不挖洞（面板默认居中，可做开场介绍）。',
         '`padding` 控制高亮区域相对目标元素的外扩间距；步骤项内可单独设置覆盖全局值。',
         '支持键盘：`ESC` 关闭、`←/↑` 上一步、`→/↓` 下一步（可通过 `keyboard=false` 关闭）。',
@@ -37,7 +37,7 @@ export const guideData: ComponentMeta[] = [
         },
         {
           q: '打开指引时提示找不到目标元素？',
-          a: 'target 选择器对应的元素必须已经渲染在页面中。若是 v-if / 异步加载的元素，应在其渲染完成后再把 v-model 置为 true。'
+          a: 'target 选择器对应的元素必须已经渲染在页面中。若是 v-if / 异步加载的元素，应在其渲染完成后再把 v-model 置为 true；若希望这些步骤被自动跳过而不是面板居中展示，可设置 :skip-missing-target="true"。'
         },
         {
           q: '能否在最后一步之前不让用户跳过？',
@@ -72,6 +72,7 @@ export const guideData: ComponentMeta[] = [
       { name: 'closeOnClickModal', type: 'boolean', default: 'false', desc: '点击蒙版是否关闭' },
       { name: 'keyboard', type: 'boolean', default: 'true', desc: '是否启用 ESC 关闭、方向键切换' },
       { name: 'scrollIntoView', type: 'boolean', default: 'true', desc: '激活时自动滚动目标到可视区' },
+      { name: 'skipMissingTarget', type: 'boolean', default: 'false', desc: '目标元素不存在时是否自动跳过该步骤（V1.2.20+）' },
       { name: 'appendTo', type: 'string', default: "'body'", desc: '挂载位置：body / CSS 选择器 / none（不 teleport）' },
       { name: 'skipText', type: 'string', default: "'跳过'", desc: '跳过按钮文案' },
       { name: 'prevText', type: 'string', default: "'上一步'", desc: '上一步按钮文案' },

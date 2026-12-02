@@ -160,6 +160,8 @@ const props = withDefaults(
     keyboard?: boolean
     /** 激活时自动滚动目标元素到可视区 */
     scrollIntoView?: boolean
+    /** 目标元素不存在时是否自动跳过该步骤（V1.2.20+） */
+    skipMissingTarget?: boolean
     /** 挂载位置：body / 选择器 / none（不 teleport） */
     appendTo?: string
     skipText?: string
@@ -178,6 +180,7 @@ const props = withDefaults(
     showPanel: true,
     keyboard: true,
     scrollIntoView: true,
+    skipMissingTarget: false,
     appendTo: 'body',
     skipText: '跳过',
     prevText: '上一步',
@@ -382,19 +385,42 @@ function scrollTargetIntoView() {
   targetEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
 }
 
-function activateStep() {
+/**
+ * 激活当前步骤。
+ * direction 表示导航方向（1 前进 / -1 后退）：目标元素不存在且开启
+ * skipMissingTarget 时，沿该方向落到最近的有效步骤。
+ */
+function activateStep(direction: 1 | -1 = 1) {
   targetEl.value = resolveTarget(currentStep.value)
+  if (!targetEl.value && props.skipMissingTarget) {
+    skipStep(current.value, direction)
+    return
+  }
   nextTick(() => {
     updatePosition()
     scrollTargetIntoView()
   })
 }
 
+/** 从 from 沿 direction 查找最近的目标存在的步骤，找不到则结束指引 */
+function skipStep(from: number, direction: 1 | -1) {
+  for (let i = from + direction; i >= 0 && i < total.value; i += direction) {
+    if (resolveTarget(props.steps[i])) {
+      current.value = i
+      emit('change', i)
+      activateStep(direction)
+      return
+    }
+  }
+  finish(direction === 1 ? 'finish' : 'close')
+}
+
 function goTo(index: number) {
   if (index < 0 || index >= total.value || index === current.value) return
+  const direction: 1 | -1 = index > current.value ? 1 : -1
   current.value = index
   emit('change', index)
-  activateStep()
+  activateStep(direction)
 }
 
 function next() {
@@ -444,6 +470,11 @@ function onWindowEvent() {
 
 function open() {
   if (total.value === 0) return
+  // 开启跳过且所有步骤目标都不存在时，直接结束，避免闪现空蒙版
+  if (props.skipMissingTarget && !props.steps.some((s) => resolveTarget(s))) {
+    finish('finish')
+    return
+  }
   active.value = true
   current.value = 0
   nextTick(() => activateStep())
@@ -530,8 +561,10 @@ defineExpose({
 
 .wd-guide__panel {
   position: absolute;
-  width: 320px;
-  max-width: calc(100vw - 32px);
+  /* 宽度自适应内容：短内容保持 320px 基准，长内容自动加宽至上限 420px；窄屏不超过视口 */
+  width: max-content;
+  min-width: min(320px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
@@ -565,6 +598,8 @@ defineExpose({
   font-weight: 600;
   color: var(--wd-text-color-primary, #24272c);
   padding-right: 20px;
+  /* 长标题 / 长 URL 强制断行，防止把面板横向撑破 */
+  overflow-wrap: anywhere;
 }
 .wd-guide__desc {
   flex: 1 1 auto;
@@ -574,6 +609,7 @@ defineExpose({
   line-height: 1.7;
   color: var(--wd-text-color-regular, #555b63);
   overflow-y: auto;
+  overflow-wrap: anywhere;
   /* 描述过长时在面板内部滚动，避免把底部按钮挤出可视区 */
   overscroll-behavior: contain;
 }
@@ -581,10 +617,15 @@ defineExpose({
 .wd-guide__footer {
   flex: none;
   display: flex;
+  /* 一行放不下（窄屏 / 长按钮文案）时换行，按钮不跑出面板 */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 16px;
+}
+.wd-guide__footer > * {
+  flex-shrink: 0;
 }
 .wd-guide__skip-placeholder {
   width: 40px;

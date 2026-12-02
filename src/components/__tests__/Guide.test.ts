@@ -174,3 +174,96 @@ describe('WdGuide 高亮与面板开关', () => {
     wrapper.unmount()
   })
 })
+
+describe('WdGuide 缺失目标跳过', () => {
+  it('默认关闭：目标不存在时面板照常显示，不跳过', async () => {
+    const wrapper = mountGuide({
+      modelValue: true,
+      steps: [
+        { target: '.target', title: '第一步' },
+        { target: '.ghost', title: '第二步' }
+      ]
+    })
+    await flushPromises()
+    ;(document.querySelectorAll('.wd-guide__actions .el-button')[0] as HTMLElement).click()
+    await nextTick()
+    await flushPromises()
+    expect(document.querySelector('.wd-guide__title')?.textContent).toBe('第二步')
+    wrapper.unmount()
+  })
+
+  it('skipMissingTarget=true：下一步自动跳过目标缺失的步骤', async () => {
+    makeTarget('target')
+    const wrapper = mountGuide({
+      modelValue: true,
+      skipMissingTarget: true,
+      steps: [
+        { target: '.target', title: '第一步' },
+        { target: '.ghost', title: '第二步（目标缺失）' },
+        { target: '.target', title: '第三步' }
+      ]
+    })
+    await flushPromises()
+    ;(document.querySelectorAll('.wd-guide__actions .el-button')[0] as HTMLElement).click()
+    await nextTick()
+    await flushPromises()
+    expect(document.querySelector('.wd-guide__title')?.textContent).toBe('第三步')
+    expect(wrapper.emitted('change')?.at(-1)).toEqual([2])
+    wrapper.unmount()
+  })
+
+  it('skipMissingTarget=true：最后一步目标缺失时直接完成', async () => {
+    makeTarget('target')
+    const wrapper = mountGuide({
+      modelValue: true,
+      skipMissingTarget: true,
+      steps: [
+        { target: '.target', title: '第一步' },
+        { target: '.ghost', title: '第二步（目标缺失）' }
+      ]
+    })
+    await flushPromises()
+    ;(document.querySelectorAll('.wd-guide__actions .el-button')[0] as HTMLElement).click()
+    await nextTick()
+    await flushPromises()
+    expect(wrapper.emitted('finish')).toBeTruthy()
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
+    wrapper.unmount()
+  })
+
+  it('skipMissingTarget=true：所有步骤目标都缺失时打开即结束', async () => {
+    const wrapper = mountGuide({
+      modelValue: true,
+      skipMissingTarget: true,
+      steps: [
+        { target: '.ghost-a', title: '第一步' },
+        { target: '.ghost-b', title: '第二步' }
+      ]
+    })
+    await flushPromises()
+    expect(document.querySelector('.wd-guide')).toBeNull()
+    expect(wrapper.emitted('finish')).toBeTruthy()
+    wrapper.unmount()
+  })
+
+  it('skipMissingTarget=true：上一步同样跳过缺失目标（后退方向耗尽则关闭）', async () => {
+    makeTarget('target')
+    const wrapper = mountGuide({
+      modelValue: true,
+      skipMissingTarget: true,
+      steps: [
+        { target: '.ghost-a', title: '第一步（目标缺失）' },
+        { target: '.target', title: '第二步' }
+      ]
+    })
+    await flushPromises()
+    // 打开时第 0 步目标缺失，自动跳到第 2 步
+    expect(document.querySelector('.wd-guide__title')?.textContent).toBe('第二步')
+    ;(document.querySelectorAll('.wd-guide__actions .el-button')[0] as HTMLElement).click()
+    await nextTick()
+    await flushPromises()
+    // 后退找不到有效步骤，指引关闭
+    expect(wrapper.emitted('close')).toBeTruthy()
+    wrapper.unmount()
+  })
+})

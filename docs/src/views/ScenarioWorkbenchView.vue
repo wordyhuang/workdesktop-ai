@@ -47,9 +47,11 @@
     </section>
 
     <!-- 今日核心工作 -->
-    <wd-panel title="今日核心工作" icon="AlarmClock" description="建议按顺序优先处理">
+    <wd-panel
+      ref="corePanelRef" title="今日核心工作" icon="AlarmClock" description="建议按顺序优先处理"
+      fullscreenable>
       <template #extra>
-        <el-button link type="primary" @click="ElMessage.info('打开「全部任务」（演示入口）')">全部任务</el-button>
+        <el-button link type="primary" @click="corePanelRef?.enterFullscreen()">全部任务</el-button>
       </template>
       <wd-card-rail
         v-model:page="corePage" :items="coreTasks"
@@ -72,6 +74,33 @@
           </div>
         </template>
       </wd-card-rail>
+      <!-- 全屏专用视图（#fullscreen 插槽）：全部任务一次性平铺为明细表，右上角关闭按钮退出后恢复轮播卡片 -->
+      <template #fullscreen>
+        <div class="wb-core-full">
+          <div class="wb-core-full__summary">
+            <span>今日核心任务 <b>{{ coreSummary.total }}</b> 项</span>
+            <span>进行中 <b>{{ coreSummary.doing }}</b></span>
+            <span>待开始 <b>{{ coreSummary.todo }}</b></span>
+            <span>已完成 <b>{{ coreSummary.done }}</b></span>
+          </div>
+          <el-table :data="coreTasks" size="small" max-height="380" border class="wb-core-full__table">
+            <el-table-column type="index" label="#" width="56" />
+            <el-table-column prop="title" label="任务" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="cat" label="分类" width="100" />
+            <el-table-column label="进度" width="200">
+              <template #default="{ row }">
+                <el-progress :percentage="row.percent" :stroke-width="8" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="due" label="截止" width="120" />
+            <el-table-column label="状态" width="100">
+              <template #default="{ row }">
+                <wd-tag size="small" :type="stateType(row.state)">{{ row.state }}</wd-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </template>
     </wd-panel>
 
     <!-- 今日数据总览 + 异常提醒 -->
@@ -122,7 +151,7 @@
     <!-- 销售趋势 + 本月目标 / 待办审批 + 我的流程（左右列同高，目标面板填充图表下方剩余高度） -->
     <section class="wb-row wb-row--fill">
       <div class="wb-col">
-        <wd-panel title="销售趋势" icon="TrendCharts" description="近 12 个月（万元）" class="wb-chart">
+        <wd-panel title="销售趋势" icon="TrendCharts" description="近 12 个月（万元）· 全屏看明细" class="wb-chart" fullscreenable>
           <template #extra>
             <div class="wb-legend">
               <span class="wb-legend__item"><i class="is-primary" />今年</span>
@@ -130,7 +159,7 @@
             </div>
           </template>
           <svg class="wb-chart__svg" :viewBox="`0 0 640 ${CHART.h}`" role="img" aria-label="近 12 个月销售趋势折线图">
-            <g v-for="g in gridLines" :key="g.value">
+            <g v-for="g in gridLinesOf()" :key="g.value">
               <line :x1="CHART.padL" :y1="g.y" :x2="640 - CHART.padR" :y2="g.y"
                 stroke="var(--el-border-color-lighter)" stroke-width="1" />
               <text :x="CHART.padL - 8" :y="g.y + 3" text-anchor="end" class="wb-chart__tick">{{ g.value }}</text>
@@ -152,6 +181,48 @@
               </linearGradient>
             </defs>
           </svg>
+          <!-- 全屏专用视图（#fullscreen 插槽）：全屏时内容区整体替换为放大趋势图 + 逐月明细表，退出后恢复迷你图 -->
+          <template #fullscreen>
+            <div class="wb-chart-full">
+              <svg class="wb-chart-full__svg" :viewBox="`0 0 ${CHART_FULL.w} ${CHART_FULL.h}`" role="img"
+                aria-label="近 12 个月销售趋势（全屏）">
+                <g v-for="g in gridLinesOf(CHART_FULL)" :key="g.value">
+                  <line :x1="CHART_FULL.padL" :y1="g.y" :x2="CHART_FULL.w - CHART_FULL.padR" :y2="g.y"
+                    stroke="var(--el-border-color-lighter)" stroke-width="1" />
+                  <text :x="CHART_FULL.padL - 8" :y="g.y + 4" text-anchor="end" class="wb-chart-full__tick">{{ g.value }}</text>
+                </g>
+                <polyline :points="linePoints(salesLastYear, CHART_FULL)" fill="none"
+                  stroke="var(--el-text-color-secondary)" stroke-width="1.6" stroke-dasharray="5 4" />
+                <polygon :points="chartArea(salesThisYear, CHART_FULL)" fill="url(#wbChartFillFull)" />
+                <polyline :points="linePoints(salesThisYear, CHART_FULL)" fill="none"
+                  stroke="var(--el-color-primary)" stroke-width="2.4" />
+                <g v-for="(p, i) in chartDots(salesThisYear, CHART_FULL)" :key="i">
+                  <circle :cx="p.x" :cy="p.y" r="3.4" fill="var(--el-color-primary)" />
+                  <title>{{ monthLabels[i] }}：{{ salesThisYear[i] }} 万元</title>
+                </g>
+                <text v-for="(label, i) in monthLabels" :key="label" :x="chartX(i, CHART_FULL)" :y="CHART_FULL.h - 10"
+                  text-anchor="middle" class="wb-chart-full__tick">{{ label }}</text>
+                <defs>
+                  <linearGradient id="wbChartFillFull" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--el-color-primary)" stop-opacity="0.16" />
+                    <stop offset="100%" stop-color="var(--el-color-primary)" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <el-table :data="salesRows" size="small" height="200" border class="wb-chart-full__table">
+                <el-table-column prop="month" label="月份" width="72" />
+                <el-table-column prop="thisYear" label="今年（万元）" width="140" />
+                <el-table-column prop="lastYear" label="去年（万元）" width="140" />
+                <el-table-column label="同比">
+                  <template #default="{ row }">
+                    <span :class="row.yoy >= 0 ? 'wb-chart-full__up' : 'wb-chart-full__down'">
+                      {{ row.yoy >= 0 ? '+' : '' }}{{ row.yoy }}%
+                    </span>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+          </template>
         </wd-panel>
 
         <wd-panel title="本月目标达成" icon="Aim" description="截至 09:00" class="wb-goals-panel">
@@ -300,6 +371,14 @@ const coreTasks: CoreTask[] = [
   { title: '本周运营数据周报', cat: '汇报', percent: 0, due: '今天 20:00', state: '待开始', icon: TrendCharts }
 ]
 const corePage = ref(0)
+/** 全屏「全部任务」视图：面板 ref（点击 extra 区「全部任务」进入全屏）+ 状态汇总 */
+const corePanelRef = ref()
+const coreSummary = computed(() => ({
+  total: coreTasks.length,
+  doing: coreTasks.filter((t) => t.state === '进行中').length,
+  todo: coreTasks.filter((t) => t.state === '待开始').length,
+  done: coreTasks.filter((t) => t.state === '已完成').length
+}))
 
 /** 今日数据总览（静态演示数据，真实业务由 requestAPI 提供）；trend=近 7 日迷你趋势柱（0-100 相对高度） */
 interface Stat { label: string; value: string; unit: string; delta?: number; trend: number[] }
@@ -318,11 +397,20 @@ const alerts = [
   { title: '供应商合同 H-2026-087 即将到期', meta: '到期日：11-08 · 金额 ¥56,000.00', action: '去续签' }
 ]
 
-/** 折线图：坐标换算（静态演示数据） */
-const CHART = { w: 640, h: 190, padL: 40, padR: 16, padT: 14, padB: 26, max: 160 }
+/** 折线图：坐标换算（静态演示数据；迷你图与全屏大图共用换算函数，仅布局参数不同） */
+interface ChartLayout { w: number; h: number; padL: number; padR: number; padT: number; padB: number; max: number }
+const CHART: ChartLayout = { w: 640, h: 190, padL: 40, padR: 16, padT: 14, padB: 26, max: 160 }
+const CHART_FULL: ChartLayout = { w: 960, h: 340, padL: 48, padR: 20, padT: 20, padB: 30, max: 160 }
 const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 const salesThisYear = [86, 92, 78, 95, 104, 98, 112, 118, 106, 124, 132, 141]
 const salesLastYear = [70, 74, 69, 82, 88, 84, 92, 96, 90, 101, 108, 115]
+/** 全屏明细行：月份 / 今年 / 去年 / 同比（%） */
+const salesRows = monthLabels.map((month, i) => ({
+  month,
+  thisYear: salesThisYear[i],
+  lastYear: salesLastYear[i],
+  yoy: Number((((salesThisYear[i] - salesLastYear[i]) / salesLastYear[i]) * 100).toFixed(1))
+}))
 
 /** 本月目标达成（静态演示数据，填充销售趋势面板下方剩余高度） */
 const goals = [
@@ -331,22 +419,24 @@ const goals = [
   { label: '新客户开发', value: 42, target: 50, unit: '家', percent: 84 }
 ]
 
-function chartX(i: number) {
-  return CHART.padL + (i * (CHART.w - CHART.padL - CHART.padR)) / (monthLabels.length - 1)
+function chartX(i: number, L: ChartLayout = CHART) {
+  return L.padL + (i * (L.w - L.padL - L.padR)) / (monthLabels.length - 1)
 }
-function chartY(v: number) {
-  return CHART.padT + (1 - v / CHART.max) * (CHART.h - CHART.padT - CHART.padB)
+function chartY(v: number, L: ChartLayout = CHART) {
+  return L.padT + (1 - v / L.max) * (L.h - L.padT - L.padB)
 }
-function linePoints(data: number[]) {
-  return data.map((v, i) => `${chartX(i).toFixed(1)},${chartY(v).toFixed(1)}`).join(' ')
+function linePoints(data: number[], L: ChartLayout = CHART) {
+  return data.map((v, i) => `${chartX(i, L).toFixed(1)},${chartY(v, L).toFixed(1)}`).join(' ')
 }
-function chartArea(data: number[]) {
-  return `${linePoints(data)} ${chartX(data.length - 1).toFixed(1)},${CHART.h - CHART.padB} ${CHART.padL},${CHART.h - CHART.padB}`
+function chartArea(data: number[], L: ChartLayout = CHART) {
+  return `${linePoints(data, L)} ${chartX(data.length - 1, L).toFixed(1)},${L.h - L.padB} ${L.padL},${L.h - L.padB}`
 }
-function chartDots(data: number[]) {
-  return data.map((v, i) => ({ x: chartX(i), y: chartY(v) }))
+function chartDots(data: number[], L: ChartLayout = CHART) {
+  return data.map((v, i) => ({ x: chartX(i, L), y: chartY(v, L) }))
 }
-const gridLines = [0, 40, 80, 120, 160].map((value) => ({ value, y: chartY(value) }))
+function gridLinesOf(L: ChartLayout = CHART) {
+  return [0, 40, 80, 120, 160].map((value) => ({ value, y: chartY(value, L) }))
+}
 
 /** 统计卡迷你折线坐标：0-100 相对值按 min-max 归一化到 viewBox 高度（1-23），x 均分 0-100 */
 function sparkPoints(trend: number[]) {
@@ -598,6 +688,24 @@ function openApp(label: string) {
   font-size: 13px;
 }
 
+/* ===== 今日核心工作全屏视图（#fullscreen 插槽）：全部任务明细 ===== */
+.wb-core-full {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wb-core-full__summary {
+  display: flex;
+  gap: 20px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+}
+.wb-core-full__summary b {
+  color: var(--el-color-primary);
+}
+
 /* ===== 今日核心工作（一行三张卡片，轮播外壳由 WdCardRail 承载） ===== */
 .wb-core__head {
   display: flex;
@@ -819,6 +927,33 @@ function openApp(label: string) {
 .wb-legend__item .is-muted {
   background: var(--el-text-color-secondary);
   opacity: 0.7;
+}
+
+/* ===== 销售趋势全屏视图（#fullscreen 插槽）：放大图表 + 逐月明细 ===== */
+.wb-chart-full {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.wb-chart-full__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 48vh;
+}
+.wb-chart-full__tick {
+  font-size: 12px;
+  fill: var(--el-text-color-secondary);
+}
+.wb-chart-full__up {
+  font-weight: 600;
+  color: var(--el-color-success);
+}
+.wb-chart-full__down {
+  font-weight: 600;
+  color: var(--el-color-danger);
 }
 
 /* ===== 本月目标达成：flex:1 填充图表下方剩余高度，百分比为主视觉 ===== */

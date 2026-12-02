@@ -17,7 +17,7 @@ WdGuide 是分步式操作指引（新手引导）组件。激活后覆盖一层
 
 ### 注意事项
 
-- 步骤通过 `steps` 配置，每项的 `target` 支持 CSS 选择器字符串或元素引用；元素在文档中找不到时，该步面板回退为屏幕居中。
+- 步骤通过 `steps` 配置，每项的 `target` 支持 CSS 选择器字符串或元素引用；元素在文档中找不到时，该步面板回退为屏幕居中。设置 `skipMissingTarget=true` 后，目标不存在的步骤会被自动跳过：沿导航方向落到最近的目标存在的步骤，前进方向找不到有效步骤则直接结束（触发 finish），后退方向耗尽则关闭（触发 close）。
 - 高亮样式 `highlight`：`rect` 矩形（默认）/ `circle` 圆形（适合头像、圆形按钮）/ `none` 不挖洞（面板默认居中，可做开场介绍）。
 - `padding` 控制高亮区域相对目标元素的外扩间距；步骤项内可单独设置覆盖全局值。
 - 支持键盘：`ESC` 关闭、`←/↑` 上一步、`→/↓` 下一步（可通过 `keyboard=false` 关闭）。
@@ -32,7 +32,7 @@ WdGuide 是分步式操作指引（新手引导）组件。激活后覆盖一层
 
 **问：打开指引时提示找不到目标元素？**
 
-target 选择器对应的元素必须已经渲染在页面中。若是 v-if / 异步加载的元素，应在其渲染完成后再把 v-model 置为 true。
+target 选择器对应的元素必须已经渲染在页面中。若是 v-if / 异步加载的元素，应在其渲染完成后再把 v-model 置为 true；若希望这些步骤被自动跳过而不是面板居中展示，可设置 :skip-missing-target="true"。
 
 **问：能否在最后一步之前不让用户跳过？**
 
@@ -58,6 +58,7 @@ target 选择器对应的元素必须已经渲染在页面中。若是 v-if / �
 | closeOnClickModal | `boolean` | false | 点击蒙版是否关闭 |
 | keyboard | `boolean` | true | 是否启用 ESC 关闭、方向键切换 |
 | scrollIntoView | `boolean` | true | 激活时自动滚动目标到可视区 |
+| skipMissingTarget | `boolean` | false | 目标元素不存在时是否自动跳过该步骤（V1.2.20+） |
 | appendTo | `string` | 'body' | 挂载位置：body / CSS 选择器 / none（不 teleport） |
 | skipText | `string` | '跳过' | 跳过按钮文案 |
 | prevText | `string` | '上一步' | 上一步按钮文案 |

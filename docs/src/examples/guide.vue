@@ -78,6 +78,16 @@
         </template>
       </wd-guide>
     </demo-block>
+
+    <demo-block
+      title="目标缺失时自动跳过"
+      desc="skipMissingTarget：第 2 步的目标元素不存在，开启后自动跳过它直接到第 3 步；关闭（默认）时该步面板会居中展示"
+      :code="code4"
+    >
+      <el-button type="primary" plain @click="run4">跳过缺失目标演示</el-button>
+
+      <wd-guide v-model="visible4" :steps="steps4" :skip-missing-target="true" />
+    </demo-block>
   </div>
 </template>
 
@@ -87,6 +97,7 @@ import { ref } from 'vue'
 const visible1 = ref(false)
 const visible2 = ref(false)
 const visible3 = ref(false)
+const visible4 = ref(false)
 
 const steps1 = [
   {
@@ -142,6 +153,28 @@ const steps3 = [
 const run1 = () => (visible1.value = true)
 const run2 = () => (visible2.value = true)
 const run3 = () => (visible3.value = true)
+const run4 = () => (visible4.value = true)
+
+// 第 2 步的目标 '.demo-not-exist' 不存在，skipMissingTarget=true 时自动跳过
+const steps4 = [
+  {
+    target: '.demo-logo',
+    title: '第一步：品牌区域',
+    description: '这一步的目标元素存在，正常高亮。点击下一步。',
+    placement: 'bottom'
+  },
+  {
+    target: '.demo-not-exist',
+    title: '第二步（目标缺失）',
+    description: '这一步的目标元素不在页面上，将被自动跳过。'
+  },
+  {
+    target: '.demo-add',
+    title: '第三步：新建按钮',
+    description: '直接跳到了这一步，说明缺失目标的第二步已被跳过。',
+    placement: 'bottom'
+  }
+]
 
 const code1 = `<wd-guide v-model="visible" :steps="steps" />
 <el-button @click="visible = true">开始指引</el-button>
@@ -165,6 +198,15 @@ const code3 = `<wd-guide v-model="visible" :steps="steps">
     <el-button @click="next()">继续</el-button>
   </template>
 </wd-guide>`
+
+const code4 = `// 目标元素不存在时自动跳过该步骤（默认 false）
+<wd-guide v-model="visible" :steps="steps" :skip-missing-target="true" />
+
+const steps = [
+  { target: '.logo', title: '第一步：品牌区域' },
+  { target: '.async-panel', title: '第二步（目标缺失，自动跳过）' },
+  { target: '.add', title: '第三步：新建按钮' }
+]`
 </script>
 
 <style scoped>

@@ -19,15 +19,36 @@
           animation="slide"
         />
       </template>
-      <!-- 顶栏右侧：皮肤切换入口（画刷圆形按钮，点击打开全站换肤抽屉） -->
+      <!-- 顶栏右侧：帮助指引（首次到访自动开启，之后可随时重开）+ 皮肤切换入口。
+           形态与 Station 内置工具一致：纯 icon + click（原生 title 提示）。 -->
       <template #header-right>
-        <el-tooltip content="切换皮肤" placement="bottom" :show-after="200">
-          <el-button class="skin-entry" circle aria-label="切换皮肤" @click="skinVisible = true">
-            <el-icon><Brush /></el-icon>
-          </el-button>
-        </el-tooltip>
+        <el-icon
+          class="guide-entry"
+          title="帮助指引"
+          role="button"
+          aria-label="帮助指引"
+          @click="guideVisible = true"
+        ><QuestionFilled /></el-icon>
+        <el-icon
+          class="skin-entry"
+          title="切换皮肤"
+          role="button"
+          aria-label="切换皮肤"
+          @click="skinVisible = true"
+        ><Brush /></el-icon>
       </template>
     </wd-station>
+
+    <!-- 站点框架开启指引（WdGuide）：介绍当前示例 Station 外壳的各区域；
+         「不再显示」/「完成」写入 localStorage 后本设备不再自动开启（× / ESC 仅本次关闭），
+         右上角「帮助指引」icon 可随时重新开启。 -->
+    <wd-guide
+      v-model="guideVisible"
+      :steps="guideSteps"
+      skip-text="不再显示"
+      @skip="rememberGuide"
+      @finish="rememberGuide"
+    />
 
     <!-- 内容区右侧悬浮快速导航：自动扫描 .wd-station__content 内 H1~H4 标题，
          滚动高亮当前章节；用 fixed 定位悬浮在视口右侧，不抢文档流。
@@ -67,15 +88,83 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Brush, CircleCheckFilled } from '@element-plus/icons-vue'
-import { WdPath, WdAnchor, useGlobalConfig } from '../../../src'
+import { Brush, CircleCheckFilled, QuestionFilled } from '@element-plus/icons-vue'
+import { WdPath, WdAnchor, WdGuide, useGlobalConfig } from '../../../src'
 import { componentNav } from '../api-meta'
 import { SITE_SKINS, currentSkinKey, swatchesOf, applySkin } from '../skins'
 import BrandMark from '../components/BrandMark.vue'
 
 const skinVisible = ref(false)
+
+/* ---------- 站点框架开启指引 ---------- */
+
+/** 「不再显示」/「完成」后的本设备记忆键（localStorage） */
+const GUIDE_KEY = 'wd-docs-guide-dismissed'
+
+const guideVisible = ref(false)
+
+onMounted(() => {
+  // 首次到访（无记忆）延迟自动开启：等 Station 外壳与首屏渲染稳定后再弹
+  if (!localStorage.getItem(GUIDE_KEY)) {
+    window.setTimeout(() => { guideVisible.value = true }, 400)
+  }
+})
+
+/** 「不再显示」/「完成」后本设备不再自动开启（× / ESC 仅关闭本次，不记忆） */
+function rememberGuide() {
+  localStorage.setItem(GUIDE_KEY, '1')
+}
+
+/** 指引步骤：介绍当前示例 Station 外壳框架（各 target 均为常驻外壳区域，无需滚动） */
+const guideSteps = [
+  {
+    target: '.wd-station',
+    title: '欢迎使用 WorkDesktop 文档站',
+    description:
+      '本站基于 WdStation 布局组件搭建：左侧菜单导航 + 顶栏（路径 / 工具）+ 内容工作区 + 底栏版本信息。跟随指引快速认识各区域，约 1 分钟。',
+    placement: 'center' as const,
+    scrollIntoView: false
+  },
+  {
+    target: '.wd-station__aside',
+    title: '左侧导航菜单',
+    description:
+      '分组可折叠菜单：9 个组件分组、场景示例（工作台 / 统计中心 / 设置中心等完整业务页）与工具指南，点击菜单项切换页面。',
+    placement: 'right' as const,
+    scrollIntoView: false
+  },
+  {
+    target: '.wd-station__header-center',
+    title: '吸顶路径',
+    description: '顶栏中部实时显示「文档 / 分组 / 页面」的层级路径，随菜单与内容区标题自动联动，点击路径段可快速回跳。',
+    placement: 'bottom' as const,
+    scrollIntoView: false
+  },
+  {
+    target: '.wd-station__header-right',
+    title: '换肤与帮助',
+    description: '画刷按钮打开全站换肤抽屉（14 套预设皮肤实时切换）；问号按钮可随时重新打开本指引。',
+    placement: 'bottom' as const,
+    scrollIntoView: false
+  },
+  {
+    target: '.wd-station__content',
+    title: '内容工作区',
+    description:
+      '组件文档页包含可运行示例与完整 API 说明；场景示例页是用 Wd 组件搭建的完整业务页面；右侧悬浮锚点可快速跳转当前页章节。',
+    placement: 'center' as const,
+    scrollIntoView: false
+  },
+  {
+    target: '.wd-station__footer',
+    title: '版本信息',
+    description: '底栏展示组件库版本号与版权信息。介绍完毕，开始探索吧！',
+    placement: 'top' as const,
+    scrollIntoView: false
+  }
+]
 
 /** 底栏版本信息：版本号统一从全局配置读取（src/lib/configs/default-config.ts 的 version） */
 const footerInfo = `v${useGlobalConfig().version} · Vue3 + ElementPlus`
@@ -371,9 +460,19 @@ body,
   flex: none;
 }
 
-/* —— 顶栏皮肤入口按钮 —— */
+/* —— 顶栏帮助指引 / 皮肤入口 icon：与 Station 内置工具（wd-station__tool）同形态。
+   Station 的 tool 样式为 scoped，对插槽内容不生效，故此处自持同样式 —— */
+.guide-entry,
 .skin-entry {
   flex: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--wd-text-color-regular, #555b63);
+}
+
+.guide-entry:hover,
+.skin-entry:hover {
+  color: var(--wd-color-primary, #1677ff);
 }
 
 /* —— 内容区右侧悬浮快速导航 —— */

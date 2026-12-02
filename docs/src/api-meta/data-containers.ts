@@ -135,10 +135,10 @@ export const containerData: ComponentMeta[] = [
       note: '纯自研卡片容器（根节点 div.wd-panel，内部仅使用 el-icon），没有可透传的 Element Plus 组件。',
     },
     title: 'Panel 面板',
-    desc: '带标题/描述的内容面板，作为表单分组与详情分区容器；支持常规面板与信息卡片两种模式、折叠、内容超限自动折叠、描述对齐与悬停动效、标题标识条长短形态、标题图标、标题右侧操作区与阴影策略；开启 fullscreenable 后右上角内置专注（全屏）按钮，面板可从原位放大至全屏',
+    desc: '带标题/描述的内容面板，作为表单分组与详情分区容器；支持常规面板与信息卡片两种模式、折叠、内容超限自动折叠、描述对齐与悬停动效、标题标识条长短形态、标题图标、标题右侧操作区与阴影策略；开启 fullscreenable 后右上角内置专注（全屏）按钮，面板可从原位放大至全屏，fullscreenTarget 可指定全屏目标（文档视口 / 浏览器原生全屏 / 指定上级容器），提供 #fullscreen 插槽可自定义全屏态内容',
     group: '容器',
     intro: {
-      overview: 'WdPanel 是一个带标题/描述的内容面板，用作表单分组与详情分区的容器。标题左侧带品牌色标识条（高度形态可调：`titleBar` 长条与头部同高 / 短条与标题行同高、顶部对齐标题行，短条下描述换行显示在标题下方），支持点击标题区折叠/展开主体内容、内容超过指定高度时自动折叠（`collapseHeight`）、控制描述在标题右侧空白区居左或居右对齐（`descriptionAlign`）、描述折叠展示时的悬停淡入动效（`descriptionExpandable`）、为标题配置图标（`icon`，设置后左侧标识条自动隐藏、由图标承担视觉锚点）、在标题右侧放置操作区（extra 插槽），并提供 always / hover / never 三种阴影策略以适应不同层级的视觉分区需求；还可通过 `mode` 切换信息卡片形态（`card`：白底大圆角、头部整体带浅色背景、描述显示在标题下方，适合 flex 容器一行并行多卡）。开启 `fullscreenable` 后，面板右上角内置专注（全屏）按钮：点击后面板从原位放大至铺满视口（FLIP 缩放 + 遮罩淡入，内容不重挂载、状态不丢失），全屏态按钮变为关闭，点击后收缩回原位并恢复页面滚动。',
+      overview: 'WdPanel 是一个带标题/描述的内容面板，用作表单分组与详情分区的容器。标题左侧带品牌色标识条（高度形态可调：`titleBar` 长条与头部同高 / 短条与标题行同高、顶部对齐标题行，短条下描述换行显示在标题下方），支持点击标题区折叠/展开主体内容、内容超过指定高度时自动折叠（`collapseHeight`）、控制描述在标题右侧空白区居左或居右对齐（`descriptionAlign`）、描述折叠展示时的悬停淡入动效（`descriptionExpandable`）、为标题配置图标（`icon`，设置后左侧标识条自动隐藏、由图标承担视觉锚点）、在标题右侧放置操作区（extra 插槽），并提供 always / hover / never 三种阴影策略以适应不同层级的视觉分区需求；还可通过 `mode` 切换信息卡片形态（`card`：白底大圆角、头部整体带浅色背景、描述显示在标题下方，适合 flex 容器一行并行多卡）。开启 `fullscreenable` 后，面板右上角内置专注（全屏）按钮：点击后面板从原位放大至铺满视口（FLIP 缩放 + 遮罩淡入，内容不重挂载、状态不丢失），全屏态按钮变为关闭，点击后收缩回原位并恢复页面滚动；提供 `#fullscreen` 插槽时，全屏态内容区整体替换为插槽内容（退出后恢复默认渲染），适合全屏时切换为更聚焦的专用视图；`fullscreenTarget` 可指定全屏目标位置：`document`（默认）铺满文档视口、`window` 调用浏览器原生全屏（Fullscreen API，ESC 退出）、`container` 铺满 `fullscreenContainer` 指定的上级容器（未指定时自动取最近可定位祖先）。',
       whenToUse: [
         '详情页需要按「基本信息 / 联系信息 / 其他」等分区组织内容时。',
         '表单较长，需要分组展示并允许用户收起暂不关注的分组时（`collapsible`）。',
@@ -149,6 +149,8 @@ export const containerData: ComponentMeta[] = [
         '分区标题需要更强的视觉辨识度，希望用图标替代默认的品牌色标识条时（`icon`）。',
         '信息聚合页需要一行并排展示多块独立信息，希望卡片化外观（头部带浅色背景、描述在标题下方）时（`mode="card"`）。',
         '页面上某一块已渲染的内容（表格、详情分区、看板卡片）需要临时放大专注查看/操作，且放大前后要求内容状态零丢失时（`fullscreenable`）。',
+        '全屏时希望显示与常规态不同的专用视图（如隐藏筛选区、放大图表、只保留关键指标）时（`fullscreenable` + `#fullscreen` 插槽）。',
+        '全屏目标不是整个页面，而是某个上级区域（如工作区容器、看板卡片内局部放大），或需要浏览器原生全屏（隐藏浏览器工具栏）时（`fullscreenTarget`）。',
         '不建议：需要弹出式承载内容（应使用 WdDrawer 抽屉/对话框容器）。',
         '不建议：页面最外层整体布局（应使用 WdStation 中后台外框架）。'
       ],
@@ -168,7 +170,10 @@ export const containerData: ComponentMeta[] = [
         '标题区支持键盘操作（Enter / Space 切换折叠），并带有 `aria-expanded` 等无障碍属性。',
         '`fullscreenable=true` 时头部右上角（extra 区域内、`@click.stop` 拦截，不误触折叠）内置专注（全屏）按钮，`extra` 插槽内容与其共存（插槽在前、按钮在最后）。全屏是「原地 fixed 展开」，不 teleport、不重挂载：`v-model:fullscreen` 状态切换只改布局，插槽内容的组件状态（请求结果、输入值、折叠状态）全程保留；进入全屏后锁定 `body` 滚动（卸载或退出时恢复），面板切换为 flex 纵向布局：主体区自动撑满并可滚动（`.wd-panel__content-inner` overflow auto），footer 常驻底部，圆角与外边距归零。',
         '专注模式的放大/收缩动画为 FLIP 缩放过渡（transform + opacity，约 0.28s），遮罩同步淡入淡出；动画仅作用于视觉，状态切换是同步的（事件立即触发）。层级令牌：全屏层级 `--wd-panel-fullscreen-z-index`（默认 2000）、遮罩色 `--wd-panel-fullscreen-mask-color`（默认 rgba(0,0,0,0.45)），可在皮肤/页面级覆盖；遮罩层级自动取全屏层级 - 1。',
-        '专注按钮与折叠箭头共存时：操作区顺序为 extra 插槽 → 全屏按钮 → 折叠箭头。全屏面板内部再弹 el-select 下拉、el-popconfirm 等层级由 Element Plus 统一管理（默认高于 2000），不受本令牌影响。'
+        '专注按钮与折叠箭头共存时：操作区顺序为 extra 插槽 → 全屏按钮 → 折叠箭头。全屏面板内部再弹 el-select 下拉、el-popconfirm 等层级由 Element Plus 统一管理（默认高于 2000），不受本令牌影响。',
+        '`fullscreenable=true` 且提供 `#fullscreen` 插槽时，全屏态的内容区整体替换为插槽内容（default 主体与 footer 均不渲染），退出全屏后恢复默认渲染——适合全屏时切换为更聚焦的专用视图（如隐藏筛选区、放大图表）。未提供该插槽时全屏行为不变（原内容原地放大）。插槽内容直接位于内容区内（全屏态已自动可滚动），布局与留白由插槽内容自行控制。',
+        '`fullscreenable=true` 且提供 `#fullscreen-trigger` 插槽时，右上角内置专注按钮不再渲染，改渲染插槽内容（作用域 { fullscreen, toggle }：fullscreen 为当前是否全屏，toggle 用于切换全屏）；点击等交互行为由插槽内容自行绑定（可在切换前做确认等自定义逻辑），操作区顺序变为 extra 插槽 → 自定义触发元素 → 折叠箭头。未提供时内置按钮照常渲染。',
+        '`fullscreenTarget` 指定全屏目标：`document`（默认）原地 fixed 铺满文档视口并锁定 body 滚动；`window` 调用 `requestFullscreen()` 浏览器原生全屏（需用户手势触发，程序化调用被拒绝时保持常规态并 console.warn，ESC / 浏览器退出时组件自动同步回常规态）；`container` 铺满 `fullscreenContainer` 指定的上级容器（absolute 相对容器，遮罩同步迁移到容器内，容器无定位上下文时自动补 `wd-fullscreen-host` 类、退出后移除）。`container` 未指定 `fullscreenContainer` 时自动向上找最近可定位祖先（body 除外），找不到则回退 document 全屏并 console.warn。container 模式不锁 body 滚动；运行时切换 `fullscreenTarget` / `fullscreenContainer` 仅影响下一次全屏切换。'
       ],
       faq: [
         { q: '不传 `title` 只传 `description` 为什么不显示？', a: '标题区（header）的渲染条件是 `title` 或 `title` 插槽存在，`description` 是标题的附属内容，不能单独触发标题区渲染。' },
@@ -178,7 +183,11 @@ export const containerData: ComponentMeta[] = [
         { q: '专注（全屏）模式和 Dialog（全屏对话框）有什么区别？', a: 'Dialog 内容经 teleport 挂载到 body，每次打开都是重新挂载，内部组件状态会丢失；Panel 的专注模式是原地 fixed 展开，内容从未离开文档流，状态、数据、滚动位置全程保留。需要「对已渲染元素专注操作」时开 `fullscreenable`，需要按需弹出新内容时用 WdDrawer。' },
         { q: '面板上没有全屏（专注）按钮？', a: '头部渲染条件与普通面板一致：需传 `title` 或使用 `title` 插槽；另请确认已设置 `fullscreenable`（默认 false 不渲染按钮）。' },
         { q: '不用 v-model，能用代码控制全屏吗？', a: '可以。`ref` 上暴露 `toggleFullscreen()` / `enterFullscreen()` / `exitFullscreen()` 三个方法；`fullscreen` prop 也可作为受控入口。' },
-        { q: '全屏后面板内部内容超出屏幕怎么办？', a: '全屏态主体区（内容+footer 容器）自动撑满视口，内容超出时主体区出现滚动条（footer 固定在底部），无需额外处理。' }
+        { q: '全屏后面板内部内容超出屏幕怎么办？', a: '全屏态主体区（内容+footer 容器）自动撑满视口，内容超出时主体区出现滚动条（footer 固定在底部），无需额外处理。' },
+        { q: '全屏时想显示不同的内容（而不是原样放大）怎么办？', a: '提供 `#fullscreen` 插槽即可。全屏态内容区整体替换为插槽内容（default 与 footer 都不渲染），退出全屏后恢复默认渲染；未提供插槽时全屏就是原内容原地放大，行为完全一致。' },
+        { q: '想换掉右上角的全屏按钮（改成文字/自己的按钮）怎么办？', a: '提供 `#fullscreen-trigger="scope"` 插槽即可（需 `fullscreenable`）。内置按钮不再渲染，scope 提供 `fullscreen`（当前是否全屏）与 `toggle`（切换全屏）；点击行为由插槽内容自行绑定，如 `<el-button @click="toggle">{{ scope.fullscreen ? \'退出\' : \'专注\' }}</el-button>`。' },
+        { q: '`fullscreenTarget="container"` 但面板没有铺满容器？', a: '确认 `fullscreenContainer` 选择器能命中目标容器（从面板向上查找最近匹配祖先，不匹配面板自身）；未设置时组件自动找最近可定位祖先（position 非 static、body 除外）——若容器是 static，组件会临时补 `wd-fullscreen-host` 定位类，退出后移除；两者都找不到时回退 document 全屏并 console.warn。' },
+        { q: '`fullscreenTarget="window"` 点击按钮没反应？', a: '浏览器原生全屏（Fullscreen API）必须在用户手势上下文中调用：确认入口是真实点击/键盘事件；程序化 `enterFullscreen()` 在非手势上下文会被浏览器拒绝（组件保持常规态并 console.warn）。进入后按 ESC 退出时组件会监听 `fullscreenchange` 自动同步回常规态。' }
       ]
     },
     props: [
@@ -194,7 +203,9 @@ export const containerData: ComponentMeta[] = [
       { name: 'icon', type: 'string | Component', default: "''", desc: '标题图标：@element-plus/icons-vue 图标名（如 Setting）/ 图标字体 class（如 fa-solid fa-user）/ 组件对象；设置后标题前显示图标，左侧品牌色标识条隐藏' },
       { name: 'mode', type: "'panel' | 'card'", default: "'panel'", desc: "展示模式：panel=常规分区面板；card=信息卡片（白底大圆角、头部整体带浅色背景、description 默认显示在标题下方，descriptionAlign=\"right\" 时与标题同行、垂直居中，配合 flex 容器可一行并行多卡）" },
       { name: 'collapseHeight', type: 'number', default: '0', desc: '内容高度阈值（px）：collapsible=true 且内容实际高度超过该值时渲染完成后自动折叠；0=不自动折叠（完全撑开）' },
-      { name: 'fullscreenable', type: 'boolean', default: 'false', desc: '是否在右上角显示专注（全屏）按钮：点击后面板从原位放大至全屏（FLIP 过渡 + 遮罩淡入，内容不重挂载、状态不丢失），全屏态按钮变为关闭' },
+      { name: 'fullscreenable', type: 'boolean', default: 'false', desc: '是否在右上角显示专注（全屏）按钮：点击后面板从原位放大至全屏（FLIP 过渡 + 遮罩淡入，内容不重挂载、状态不丢失），全屏态按钮变为关闭；提供 #fullscreen 插槽时，全屏态内容区整体替换为插槽内容；提供 #fullscreen-trigger 插槽时内置按钮不再渲染、改渲染自定义触发元素；全屏目标位置由 fullscreenTarget 指定（默认铺满文档视口）' },
+      { name: 'fullscreenTarget', type: "'document' | 'window' | 'container'", default: "'document'", desc: '全屏目标位置：document=铺满文档视口（默认，原地 fixed 并锁 body 滚动）；window=浏览器原生全屏（Fullscreen API，需用户手势触发，ESC 退出自动同步）；container=铺满 fullscreenContainer 指定的上级容器（absolute 相对容器，未找到容器时回退 document）；运行时切换仅影响下一次全屏切换' },
+      { name: 'fullscreenContainer', type: 'string | HTMLElement', default: "''", desc: '全屏目标容器（仅 fullscreenTarget="container" 生效）：CSS 选择器（从面板向上查找最近匹配祖先）或 HTMLElement；未设置时自动取最近可定位祖先（position 非 static），找不到则回退 document 全屏' },
       { name: 'fullscreen', type: 'boolean', default: 'false', desc: '全屏状态（配合 fullscreenable，支持 v-model:fullscreen）' }
     ],
     emits: [
@@ -207,7 +218,9 @@ export const containerData: ComponentMeta[] = [
       { name: 'title', params: '—', desc: '自定义标题区' },
       { name: 'extra', params: '—', desc: '标题右侧操作区（与内置专注按钮共存：插槽在前、按钮在最后）' },
       { name: 'default', params: '—', desc: '主体内容' },
-      { name: 'footer', params: '—', desc: '底部' }
+      { name: 'footer', params: '—', desc: '底部' },
+      { name: 'fullscreen', params: '—', desc: '全屏态内容（配合 fullscreenable）：提供该插槽时，全屏态内容区整体替换为插槽内容（default 与 footer 均不渲染），退出全屏后恢复默认渲染；未提供时全屏行为不变' },
+      { name: 'fullscreen-trigger', params: '{ fullscreen: boolean; toggle: () => void }', desc: '自定义全屏触发元素（配合 fullscreenable）：提供后右上角内置专注按钮不再渲染，改渲染插槽内容；fullscreen 为当前是否全屏，toggle 用于切换；点击等交互行为由插槽内容自行绑定，可与 #fullscreen 插槽叠加使用' }
     ],
     methods: [
       { name: 'toggleFullscreen()', params: '—', returns: 'void', desc: '切换全屏状态' },

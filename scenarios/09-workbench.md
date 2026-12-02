@@ -1,10 +1,10 @@
 # 场景九：工作台页面（仪表盘 / 首屏聚合页）
 
 > **创建时间**：2026-11-04\
-> **最后修改时间**：2026-11-27\
-> **当前版本**：V\_1.5\
+> **最后修改时间**：2026-12-01\
+> **当前版本**：V\_1.6\
 > **适用对象**：AI 编码助手、开发团队\
-> **核心目标**：工作台 / 仪表盘类页面的布局骨架、六种卡片区块模式、SVG 图表实现与数据接入口径；数据分析页（统计中心）的完整要点见 §9.9\
+> **核心目标**：工作台 / 仪表盘类页面的布局骨架、六种卡片区块模式、SVG 图表实现与数据接入口径；复杂操作模块的全屏专注见 §9.4；数据分析页（统计中心）的完整要点见 §9.9\
 > **文档简略描述**：本文件是「编码场景指导」的第 9 个子场景（新增场景，非主文档拆分）。参考实现：[ScenarioWorkbenchView.vue](../docs/src/views/ScenarioWorkbenchView.vue)（访问地址 `http://localhost:5003/#/scenario/workbench`，路由名 ScenarioWorkbench）与 [ScenarioStatsView.vue](../docs/src/views/ScenarioStatsView.vue)（访问地址 `http://localhost:5003/#/scenario/stats`，统计中心，参考实现见 §9.9）。小节编号（§x.y）自 §9 起；跨场景引用（如"见 §0.8"）请按编号到对应子文件查阅，编号→文件映射见 [ai-router.md](../ai-router.md)。工作台的数据请求规范见 [ai-api/use-request-guide.md](../ai-api/use-request-guide.md)。
 
 ***
@@ -112,6 +112,15 @@
 - **⑧ 榜单卡（Top N）**：行 = 序号徽标（前 3 名高亮色）+ 名称（单行省略 + `:title` 悬浮）+ 占比条形（宽度按第一名归一化，色走 `--el-color-primary` 系）+ 百分比右对齐；不做成表格。
 - **⑨ 占比环卡**：原生 SVG circle + stroke-dasharray 分段绘制，-90deg 起始、段间留 2px 缝隙；hover 某段时其他段降透明度、图例联动；中心显示总量（过万显示 x.xw）。下钻明细用 wd-drawer / wd-drawer-button 或 v-show 面板（§0.7），不走整页跳转。
 - 时间范围切换（近 7 天 / 近 30 天 / 近 12 个月）属「少选项」场景，用 `wd-radio-list` 开 `:button-style`（§0.6），**不自绘分段按钮**。
+
+**复杂操作模块的全屏专注（fullscreenable）**——场景判据：某块卡片的常规摘要布局**装不下完整操作**，需要临时「放大专注」处理时（如经营分析看板要看多图表 + 明细表、批量审批处理要展开完整表单）：
+
+- **克制启用**：只给**少数值得专注操作的复杂模块**开 `fullscreenable`（头部右上角出现常驻专注按钮），摘要卡、待办列表、快捷入口这类轻区块**不开**——工作台以「一眼浏览」为主，满屏专注按钮反而干扰。
+- **原位放大，状态零丢失**：点击后面板从原位放大至全屏（不 teleport、不重挂载，请求结果 / 输入值 / 折叠状态全程保留），按钮变关闭、再点收回原位并恢复页面滚动；需程序控制时用 `v-model:fullscreen` 或 ref 的 `toggleFullscreen() / enterFullscreen() / exitFullscreen()`。
+- **全屏态换更复杂布局**：提供 `#fullscreen` 插槽后，全屏态内容**整体替换**为插槽内容（default 与 footer 均不渲染，退出后恢复常规渲染）——正好把常规态塞不下的多图表并列 + 明细表格 + 批量操作区放进来；全屏态主体自动撑满视口、内容超出自动滚动，布局与留白由插槽内容自理；插槽全屏挂载 / 退出卸载，**跨态要保留的状态放组件外部**，不要只存插槽内部。
+- **与 Drawer / Dialog 的选型边界（§0.7）**：对**已渲染内容**的专注放大（要求状态保留）用 `fullscreenable`；弹出一份**新内容**（如新增表单）仍走 Drawer / Dialog（teleport 重挂载）。
+
+完整代码案例见 §9.6 末「案例：复杂操作模块的全屏专注」。
 
 ### 9.5 交互流程（加载与数据接入）
 
@@ -408,6 +417,84 @@ function openApp(label: string) {
 }
 ```
 
+**案例：复杂操作模块的全屏专注（经营分析看板）**——常规态卡片只放关键摘要，全屏态用 `#fullscreen` 插槽切换更复杂的布局（多图表并列 + 明细表 + 操作区）：
+
+```html
+<!-- 经营分析：少数值得专注操作的复杂模块才开 fullscreenable；头部右上角出现专注按钮 -->
+<wd-panel
+  title="经营分析"
+  icon="DataAnalysis"
+  description="点击右上角专注按钮放大处理"
+  fullscreenable
+  ref="bizPanelRef">
+  <!-- 常规态：紧凑摘要（两枚 KPI + 涨跌标签，复用上方骨架的 deltaMeta 映射） -->
+  <div class="wb-biz">
+    <div v-for="k in bizKpis" :key="k.label" class="wb-biz__kpi">
+      <span class="wb-biz__label">{{ k.label }}</span>
+      <span class="wb-biz__value">{{ k.value }}<i>{{ k.unit }}</i></span>
+      <wd-tag size="small" round effect="light" :type="deltaMeta(k.delta).type"
+        :icon="deltaMeta(k.delta).icon">{{ Math.abs(k.delta) }}%</wd-tag>
+    </div>
+  </div>
+
+  <!-- 全屏态：内容区整体替换为插槽内容（default 与 footer 均不渲染），退出后恢复常规渲染 -->
+  <template #fullscreen>
+    <div class="wb-biz-full">
+      <!-- 多图表并列：毛利趋势（§9.4③ SVG 折线画法）+ 渠道占比（§9.4⑨ SVG 环卡画法），全屏宽度才放得下 -->
+      <div class="wb-biz-full__charts">
+        <section class="wb-biz-full__chart">…毛利趋势…</section>
+        <section class="wb-biz-full__chart">…渠道占比…</section>
+      </div>
+      <!-- 明细表：常规卡片装不下，全屏态才放（开发期静态演示数据 + interface，§9.5 数据接入口径） -->
+      <el-table :data="bizDetails" size="small">
+        <el-table-column prop="channel" label="渠道" min-width="120" />
+        <el-table-column prop="amount" label="销售额" align="right" />
+        <el-table-column prop="margin" label="毛利率" align="right" />
+      </el-table>
+      <!-- 操作区：批量动作在全屏态就近完成；ref 方法收回原位（也可直接点头部关闭按钮） -->
+      <div class="wb-biz-full__actions">
+        <el-button type="primary" @click="exportReport">导出分析报告</el-button>
+        <el-button @click="bizPanelRef?.exitFullscreen()">收起</el-button>
+      </div>
+    </div>
+  </template>
+</wd-panel>
+```
+
+```ts
+/* 案例配套脚本（节选，deltaMeta 定义见上方骨架） */
+const bizPanelRef = ref()
+interface BizKpi { label: string; value: string; unit: string; delta: number }
+const bizKpis: BizKpi[] = [
+  { label: '本月毛利', value: '286.4', unit: '万', delta: 8.2 },
+  { label: '客单价', value: '1,268', unit: '元', delta: -3.5 }
+]
+interface BizDetail { channel: string; amount: string; margin: string }
+const bizDetails: BizDetail[] = [
+  { channel: '线上商城', amount: '¥1,864,200.00', margin: '34.2%' },
+  { channel: '线下门店', amount: '¥998,600.00', margin: '29.8%' }
+]
+function exportReport() {
+  ElMessage.success('已导出「经营分析」报告（演示）')
+}
+```
+
+案例配套样式：
+
+```css
+/* 常规态摘要：KPI 横排 */
+.wb-biz { display: flex; gap: 24px; }
+
+/* 全屏态插槽：布局与留白由插槽内容自理，flex column + gap 控节奏 */
+.wb-biz-full { display: flex; flex-direction: column; gap: 12px; }
+.wb-biz-full__charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wb-biz-full__chart {
+  border: 1px solid var(--el-border-color-extra-light);
+  border-radius: 8px; padding: 12px;
+}
+.wb-biz-full__actions { display: flex; justify-content: flex-end; }
+```
+
 ### 9.7 规范要点
 
 | 项 | 规范 |
@@ -419,6 +506,7 @@ function openApp(label: string) {
 | 同高拉伸 | 同一行左右面板底边对齐用 `wb-row--fill`（panel 与 body 转 flex column + `flex: 1`）；"内容不足"的侧列面板用 `flex: 1` 吸收剩余高度，不留白 |
 | 紧凑化 | 工作台信息密度高，统一 `:deep(.wd-panel)` 收敛 header/body 内边距并抵消默认外边距，全页保持一种节奏 |
 | 区块模式 | 按六种标准模式套用（统计卡 / 轮播卡 / 图表卡 / 列表卡 / 时间线卡 / 九宫格），不自创新结构；同模式卡片样式必须一致；数据分析页按 ⑦ KPI 指标卡 / ⑧ 榜单卡 / ⑨ 占比环卡 套用（见 §9.4 末） |
+| 复杂模块全屏 | 少数值得专注操作的复杂模块开 wd-panel `fullscreenable`（摘要卡 / 待办 / 快捷入口不开）；全屏态需更复杂布局时用 `#fullscreen` 插槽整体替换内容（退出恢复，跨态状态放组件外部）；已渲染内容的专注放大用全屏、弹新内容仍走 Drawer / Dialog（§0.7）。规则与案例见 §9.4 / §9.6 |
 | 图表选型 | 趋势 / 迷你走势用原生 SVG 手绘（polyline + linearGradient + `<title>` 悬浮），坐标换算封装成函数；**不默认引入 ECharts 等图表库**，确需复杂交互图表时先评估包体与按需引入方案 |
 | 数据接入 | 静态演示数据 + interface 类型定义先行，接口就绪后仅替换取数来源（§0.2，详见 use-request-guide.md）；各卡片并行取数、独立渲染、独立空状态 |
 | 状态语义色 | `stateType()` / `flowState()` 之类的语义色映射**集中定义一次**全页复用，禁止在模板里散落三元判断；状态点 / 标签 / 进度条颜色统一走 `--el-color-*` 主题变量 |

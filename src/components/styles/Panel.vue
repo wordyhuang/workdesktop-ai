@@ -1,10 +1,10 @@
 <template>
   <div ref="rootRef" class="wd-panel"
-    :class="[`wd-panel--shadow-${shadow}`, { 'wd-panel--no-border': !border, 'wd-panel--card': mode === 'card', 'is-fullscreen': innerFullscreen }]">
-    <!-- 全屏遮罩：teleport 到 body 的真实节点（根元素自身承担 fixed 全屏，伪元素层级不可控） -->
-    <teleport to="body">
+    :class="[`wd-panel--shadow-${shadow}`, { 'wd-panel--no-border': !border, 'wd-panel--card': mode === 'card', 'is-fullscreen': innerFullscreen, 'is-fullscreen-container': innerFullscreen && isContainerMode }]">
+    <!-- 全屏遮罩：teleport 真实节点（document/window 模式挂 body；container 模式动态迁移到目标容器内） -->
+    <teleport :to="maskTarget">
       <div v-if="fullscreenable" class="wd-panel__fullscreen-mask"
-        :class="{ 'is-active': innerFullscreen }" />
+        :class="{ 'is-active': innerFullscreen, 'is-in-container': isContainerMode }" />
     </teleport>
     <div v-if="title || $slots.title" class="wd-panel__header"
       :class="{ 'is-collapsible': collapsible, 'is-icon': !!icon, 'is-short-bar': titleBar === 'short' }" role="heading"
@@ -24,8 +24,10 @@
       </div>
       <div v-if="$slots.extra || collapsible || fullscreenable" class="wd-panel__header-extra" @click.stop>
         <slot name="extra" />
-        <el-icon v-if="fullscreenable" class="wd-panel__fullscreen-trigger" role="button" tabindex="0"
-          :aria-label="innerFullscreen ? '退出全屏' : '进入全屏'" @click="toggleFullscreen"
+        <!-- 自定义全屏触发元素（作用域 { fullscreen, toggle }）：提供后内置专注按钮不再渲染，点击行为由插槽内容自行绑定 -->
+        <slot v-if="fullscreenable" name="fullscreen-trigger" :fullscreen="innerFullscreen" :toggle="toggleFullscreen" />
+        <el-icon v-if="fullscreenable && !$slots['fullscreen-trigger']" class="wd-panel__fullscreen-trigger" role="button"
+          tabindex="0" :aria-label="innerFullscreen ? '退出全屏' : '进入全屏'" @click="toggleFullscreen"
           @keydown.enter.prevent="toggleFullscreen" @keydown.space.prevent="toggleFullscreen">
           <Close v-if="innerFullscreen" />
           <FullScreen v-else />
@@ -39,12 +41,16 @@
     </div>
     <div class="wd-panel__content" :class="{ 'is-collapsed': collapsible && !openedState }">
       <div ref="contentInnerRef" class="wd-panel__content-inner">
-        <div class="wd-panel__body">
-          <slot />
-        </div>
-        <div v-if="$slots.footer" class="wd-panel__footer">
-          <slot name="footer" />
-        </div>
+        <!-- 全屏态且提供 #fullscreen 插槽：内容区整体替换为插槽内容（body/footer 均不渲染）；退出后恢复 -->
+        <slot v-if="innerFullscreen && $slots.fullscreen" name="fullscreen" />
+        <template v-else>
+          <div class="wd-panel__body">
+            <slot />
+          </div>
+          <div v-if="$slots.footer" class="wd-panel__footer">
+            <slot name="footer" />
+          </div>
+        </template>
       </div>
     </div>
   </div>
@@ -94,8 +100,18 @@ const props = defineProps({
   },
   /** 内容高度阈值（px）：collapsible=true 且内容实际高度超过该值时挂载后自动折叠；0=不自动折叠（完全撑开） */
   collapseHeight: { type: Number, default: 0 },
-  /** 是否在右上角显示专注（全屏）按钮：点击后面板从原位放大至全屏（FLIP 过渡 + 遮罩淡入），全屏态按钮变为关闭；内容不重挂载、状态不丢失 */
+  /** 是否在右上角显示专注（全屏）按钮：点击后面板从原位放大至全屏（FLIP 过渡 + 遮罩淡入），全屏态按钮变为关闭；内容不重挂载、状态不丢失；提供 #fullscreen 插槽时，全屏态内容区整体替换为插槽内容；提供 #fullscreen-trigger 插槽时（作用域 { fullscreen, toggle }），内置按钮不再渲染、改渲染自定义触发元素 */
   fullscreenable: { type: Boolean, default: false },
+  /** 全屏目标位置：document=铺满文档视口（默认，原地 fixed）；window=浏览器原生全屏（Fullscreen API，需用户手势触发，ESC 退出）；container=铺满 fullscreenContainer 指定的上级容器（absolute 相对容器，未找到容器时回退 document）。运行时切换仅影响下一次全屏切换 */
+  fullscreenTarget: {
+    type: String as PropType<'document' | 'window' | 'container'>,
+    default: 'document'
+  },
+  /** 全屏目标容器（仅 fullscreenTarget="container" 生效）：CSS 选择器（从面板向上查找最近匹配祖先）或 HTMLElement；未设置时自动取最近的可定位祖先（position 非 static），找不到则回退 document 全屏 */
+  fullscreenContainer: {
+    type: [String, Object] as PropType<string | HTMLElement>,
+    default: ''
+  },
   /** 全屏状态（配合 fullscreenable，支持 v-model:fullscreen） */
   fullscreen: { type: Boolean, default: false }
 })
@@ -136,6 +152,17 @@ const contentInnerRef = ref<HTMLElement | null>(null)
 const rootRef = ref<HTMLElement | null>(null)
 
 const innerFullscreen = ref(false)
+
+/** container 模式下当前生效的全屏容器（进入时解析，退出/卸载时清空） */
+const activeContainer = ref<HTMLElement | null>(null)
+const isContainerMode = computed(() => !!activeContainer.value)
+
+/** 遮罩 teleport 目标：container 模式迁移到容器内，其余挂 body */
+const maskTarget = computed<HTMLElement | string>(() => activeContainer.value || 'body')
+
+/** container 模式为 static 容器补的临时定位类（退出/卸载时移除） */
+const HOST_CLASS = 'wd-fullscreen-host'
+let hostClassEl: HTMLElement | null = null
 
 /** 全屏放大过渡时长（ms） */
 const ANIM_MS = 280
@@ -187,6 +214,91 @@ function clampScale(value: number) {
   return Math.min(Math.max(Number.isFinite(value) ? value : 0.85, 0.2), 5)
 }
 
+/** 判断元素是否已有定位上下文（inline style 优先，其次 computed；避免依赖样式表注入） */
+function isPositioned(node: HTMLElement) {
+  const inline = node.style.position
+  if (inline && inline !== 'static') return true
+  if (typeof getComputedStyle !== 'function') return false
+  const pos = getComputedStyle(node).position
+  return !!pos && pos !== 'static'
+}
+
+/** container 模式解析目标容器：显式指定（selector 从面板向上查找最近匹配祖先 / 直接传元素），未指定时取最近可定位祖先（body 除外） */
+function resolveContainer(): HTMLElement | null {
+  const el = rootRef.value
+  if (!el || typeof document === 'undefined') return null
+  const spec = props.fullscreenContainer
+  if (spec instanceof HTMLElement) return spec
+  if (spec) {
+    const parent = el.parentElement
+    return parent ? (parent.closest(spec) as HTMLElement | null) : null
+  }
+  let node: HTMLElement | null = el.parentElement
+  while (node && node !== document.body) {
+    if (isPositioned(node)) return node
+    node = node.parentElement
+  }
+  return null
+}
+
+/** 容器无定位上下文时临时补 relative（退出/卸载时移除） */
+function ensureHostPositioning(container: HTMLElement) {
+  if (!isPositioned(container)) {
+    container.classList.add(HOST_CLASS)
+    hostClassEl = container
+  }
+}
+
+function releaseHostPositioning() {
+  if (hostClassEl) {
+    hostClassEl.classList.remove(HOST_CLASS)
+    hostClassEl = null
+  }
+}
+
+let hostMinHeightEl: HTMLElement | null = null
+let hostPrevMinHeight = ''
+
+/** 进入容器全屏前快照容器高度并以 min-height 锁定：面板脱离文档流后容器不塌缩（退出时恢复）。min-height 受容器 box-sizing 影响：content-box 容器需扣减上下 padding/border，避免容器整体变高 */
+function ensureHostSizing(container: HTMLElement) {
+  const borderBoxHeight = Math.round(container.getBoundingClientRect().height)
+  if (borderBoxHeight <= 0) return
+  let minH = borderBoxHeight
+  if (typeof getComputedStyle === 'function') {
+    const cs = getComputedStyle(container)
+    if (cs.boxSizing !== 'border-box') {
+      const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+      const bor = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
+      minH = Math.max(borderBoxHeight - pad - bor, 0)
+    }
+  }
+  hostMinHeightEl = container
+  hostPrevMinHeight = container.style.minHeight
+  container.style.minHeight = `${minH}px`
+}
+
+function releaseHostSizing() {
+  if (hostMinHeightEl) {
+    hostMinHeightEl.style.minHeight = hostPrevMinHeight
+    hostMinHeightEl = null
+    hostPrevMinHeight = ''
+  }
+}
+
+/** 全屏目标区域尺寸与中心点：container 模式取容器 rect（异常时回退视口），其余取视口 */
+function targetRect() {
+  const container = activeContainer.value
+  if (props.fullscreenTarget === 'container' && container) {
+    const r = container.getBoundingClientRect()
+    const vp = viewport()
+    const w = r.width || vp.w
+    const h = r.height || vp.h
+    return { w, h, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }
+  }
+  const { w, h } = viewport()
+  return { w, h, cx: w / 2, cy: h / 2 }
+}
+
 /** 从 (tx, ty) scale 缩放态过渡回原位（放大动画） */
 function animateFrom(el: HTMLElement, tx: number, ty: number, scale: number) {
   el.style.transition = 'none'
@@ -205,9 +317,24 @@ function animateFrom(el: HTMLElement, tx: number, ty: number, scale: number) {
 }
 
 /**
- * 切换全屏状态（FLIP 原位放大/收缩动画，内容不重挂载、状态不丢失）
+ * 切换全屏状态（FLIP 原位放大/收缩动画，内容不重挂载、状态不丢失）。
+ * 目标区域由 fullscreenTarget 决定：document=视口（fixed）/ window=浏览器原生全屏（Fullscreen API）/
+ * container=fullscreenContainer 指定的上级容器（absolute 相对容器，未找到时回退 document）。
+ * 全屏切换进行中（如 requestFullscreen 悬挂）时忽略重复触发。
  */
+let fullscreenApplying = false
+
 async function applyFullscreen(next: boolean) {
+  if (fullscreenApplying || next === innerFullscreen.value) return
+  fullscreenApplying = true
+  try {
+    await applyFullscreenInner(next)
+  } finally {
+    fullscreenApplying = false
+  }
+}
+
+async function applyFullscreenInner(next: boolean) {
   if (next === innerFullscreen.value) return
   const el = rootRef.value
   if (!el || typeof window === 'undefined') {
@@ -217,21 +344,57 @@ async function applyFullscreen(next: boolean) {
   clearAnim()
 
   if (next) {
-    // 进入：记录原位，铺满视口后从原位缩放态放大到全屏
+    // 进入：记录原位，铺满目标区域后从原位缩放态放大到全屏
     const flowRect = el.getBoundingClientRect()
+    if (props.fullscreenTarget === 'window') {
+      // 浏览器原生全屏：需用户手势上下文，被拒绝（非手势/用户取消）时保持常规态
+      try {
+        await el.requestFullscreen?.()
+      } catch (err) {
+        console.warn('[WdPanel] requestFullscreen 被拒绝，未进入全屏：', err)
+        return
+      }
+    } else if (props.fullscreenTarget === 'container') {
+      const container = resolveContainer()
+      if (container) {
+        ensureHostPositioning(container)
+        // 快照容器高度锁 min-height：面板脱离文档流后容器不塌缩，面板按原容器尺寸铺满
+        ensureHostSizing(container)
+        // 先让遮罩迁移到容器内（opacity 0），再激活全屏态以保证淡入过渡
+        activeContainer.value = container
+        await nextTick()
+      } else {
+        console.warn('[WdPanel] fullscreenTarget="container" 未找到目标容器，已回退 document 全屏')
+      }
+    }
     setFullscreen(true)
-    lockBodyScroll()
+    // window 原生全屏无需锁页面滚动；document/window 回退之外的容器态（document 与回退）锁 body；container 模式页面仍可滚动
+    if (props.fullscreenTarget !== 'window' && !activeContainer.value) lockBodyScroll()
     await nextTick()
-    const { w, h } = viewport()
-    const scale = clampScale(Math.min(flowRect.width / w, flowRect.height / h))
-    const tx = flowRect.left + flowRect.width / 2 - w / 2
-    const ty = flowRect.top + flowRect.height / 2 - h / 2
+    const t = targetRect()
+    const scale = clampScale(Math.min(flowRect.width / t.w, flowRect.height / t.h))
+    const tx = flowRect.left + flowRect.width / 2 - t.cx
+    const ty = flowRect.top + flowRect.height / 2 - t.cy
     animateFrom(el, tx, ty, scale)
   } else {
     // 退出：记录全屏态，回到文档流后从全屏态收缩回原位
     const fullRect = el.getBoundingClientRect()
     setFullscreen(false)
-    unlockBodyScroll()
+    if (props.fullscreenTarget === 'window') {
+      if (typeof document !== 'undefined' && document.fullscreenElement) {
+        try {
+          await document.exitFullscreen()
+        } catch {
+          /* 原生退出失败时忽略（可能已被 ESC 退出） */
+        }
+      }
+    } else if (activeContainer.value) {
+      releaseHostPositioning()
+      releaseHostSizing()
+      activeContainer.value = null
+    } else {
+      unlockBodyScroll()
+    }
     await nextTick()
     const flowRect = el.getBoundingClientRect()
     const scale = clampScale(
@@ -264,9 +427,39 @@ onMounted(() => {
   if (props.fullscreen) void applyFullscreen(true)
 })
 
+/** window 模式：用户 ESC / 浏览器退出原生全屏（fullscreenchange）时同步回常规态并播放收缩动画 */
+function onDocFullscreenChange() {
+  if (props.fullscreenTarget !== 'window' || typeof document === 'undefined') return
+  if (document.fullscreenElement || !innerFullscreen.value) return
+  const el = rootRef.value
+  if (!el) {
+    setFullscreen(false)
+    return
+  }
+  const fullRect = el.getBoundingClientRect()
+  setFullscreen(false)
+  void nextTick().then(() => {
+    const flowRect = el.getBoundingClientRect()
+    const scale = clampScale(
+      Math.min(fullRect.width / (flowRect.width || 1), fullRect.height / (flowRect.height || 1))
+    )
+    const tx = fullRect.left + fullRect.width / 2 - flowRect.left - flowRect.width / 2
+    const ty = fullRect.top + fullRect.height / 2 - flowRect.top - flowRect.height / 2
+    animateFrom(el, tx, ty, scale)
+  })
+}
+
+onMounted(() => {
+  if (typeof document !== 'undefined') document.addEventListener('fullscreenchange', onDocFullscreenChange)
+})
+
 onBeforeUnmount(() => {
   clearAnim()
   unlockBodyScroll()
+  releaseHostPositioning()
+  releaseHostSizing()
+  activeContainer.value = null
+  if (typeof document !== 'undefined') document.removeEventListener('fullscreenchange', onDocFullscreenChange)
 })
 
 defineExpose({ toggleFullscreen, enterFullscreen, exitFullscreen, fullscreen: innerFullscreen })
@@ -517,6 +710,11 @@ onMounted(async () => {
   opacity: 1;
 }
 
+/* container 模式：遮罩随 teleport 迁移到目标容器内，改为 absolute 铺满容器 */
+.wd-panel__fullscreen-mask.is-in-container {
+  position: absolute;
+}
+
 /* 全屏态：原地 fixed 铺满视口（内容不重挂载），
    面板切换为 flex 纵向布局：主体区自动撑满并可滚动（footer 常驻底部），圆角与外边距归零 */
 .wd-panel.is-fullscreen {
@@ -528,6 +726,11 @@ onMounted(async () => {
   border-radius: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* container 模式：定位由 fixed 覆盖为 absolute，铺满 fullscreenContainer 指定的容器（inset 0 相对容器） */
+.wd-panel.is-fullscreen.is-fullscreen-container {
+  position: absolute;
 }
 
 .wd-panel.is-fullscreen > .wd-panel__content {
@@ -601,5 +804,12 @@ onMounted(async () => {
 
 .wd-panel--card .wd-panel__header-main.is-desc-inline .wd-panel__description {
   width: auto;
+}
+</style>
+
+<style>
+/* fullscreenTarget="container"：容器为 static 时补定位上下文（容器为外部 DOM，scoped 样式无法命中，需全局类） */
+.wd-fullscreen-host {
+  position: relative !important;
 }
 </style>
