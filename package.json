@@ -1,6 +1,6 @@
 {
   "name": "workdesktop-ai",
-  "version": "1.2.20",
+  "version": "1.2.21",
   "author": {
     "name": "wordyhuang",
     "email": "395051729@qq.com",
@@ -171,6 +171,7 @@
     "dist",
     "README.md",
     "CHANGELOG.md",
+    "CONTRIBUTING.md",
     "LICENSE",
     "ai-router.md",
     "ai-api",

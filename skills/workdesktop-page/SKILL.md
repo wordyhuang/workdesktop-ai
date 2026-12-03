@@ -5,7 +5,7 @@ description: 用 WorkDesktop AI（workdesktop-ai / Wd 组件库 / wd- 标签）�
 
 # WorkDesktop 页面开发
 
-> **创建时间**：2026-11-16 17:20:00 ｜ **最后修改时间**：2026-11-19 17:30:00 ｜ **当前版本**：V_1.1
+> **创建时间**：2026-11-16 17:20:00 ｜ **最后修改时间**：2026-12-03 ｜ **当前版本**：V_1.2
 > **适用对象**：使用 workdesktop-ai 组件库产出页面的 AI 编码助手
 > **核心目标**：让 AI 按固定阅读顺序取用随包文档、遵守不可违反的结构红线，稳定产出合规页面
 > **文档简略描述**：本文件是薄壳（触发 + 红线 + 路由 + 自检），规范正文全部在随包的 `ai-router.md` / `scenarios/` / `ai-api/` 中
@@ -19,7 +19,7 @@ description: 用 WorkDesktop AI（workdesktop-ai / Wd 组件库 / wd- 标签）�
 1. **本文件**——先记住第 2 节红线，再往下读。
 2. `ai-router.md`——按「场景判定速查表」确定本次任务命中的场景。
 3. `scenarios/00-common.md`——**必读地基**：框架搭建、容器划分、弹窗选型、操作反馈、按钮选型，所有任务都依赖。
-4. 只读命中的场景子文件（见 `ai-router.md` 的速查表），**不要通读全部**。现有场景文件：`00-common` / `01-datagrid` / `02-dataform` / `03-detail` / `04-tree` / `05-batch` / `06-picker` / `07-import-export` / `08-status-tabs` / `09-workbench` / `99-spec-requests`。
+4. 只读命中的场景子文件（见 `ai-router.md` 的速查表），**不要通读全部**。现有场景文件：`00-common` / `01-datagrid` / `02-dataform` / `03-detail` / `04-tree` / `05-batch` / `06-picker` / `07-import-export` / `08-status-tabs` / `09-workbench` / `10-settings` / `99-spec-requests`。
 5. 需要组件精确 API（props / emits / slots / 暴露方法 / 类型）时查 `ai-api/`：优先打开 `ai-api/README.md` 的组件索引定位，文件名规律为 `ai-api/wd-{组件名kebab}.md`（WdSelect → `wd-select.md`、WdImageUpload → `wd-image-upload.md`）。**注意两个例外**：WdDataGrid → `wd-datagrid.md`、WdDataForm → `wd-dataform.md`（无连字符，与子路径入口名不一致）。基础设施 3 篇：`use-config.md` / `use-request.md` / `custom-skin.md`。
 6. **禁止**凭记忆猜参数；**禁止**逐个翻 `src/components/**/*.vue`。只有 `ai-api/` 未覆盖的实现细节才读源码或 `dist/types/`。
 
@@ -68,4 +68,4 @@ description: 用 WorkDesktop AI（workdesktop-ai / Wd 组件库 / wd- 标签）�
 
 ---
 
-**版本变化**：V_1.1（2026-11-19）——硬约束 1 补纯布局容器豁免（页面根容器 / 栅格行列容器允许存在但不得带背景边框内边距；通栏元素用 header/section 不包 wd-panel）；硬约束 5 适用范围明确为「所有功能页面」，工作台与数据分析页不豁免；硬约束 7 与自检清单表格内按钮 / tag 尺寸由 `size="mini"` 修正为 `size="small"`（wd-tag / el-tag 在 Element Plus 2.8 下无 mini 枚举）。V_1.0（2026-11-16）首次创建。
+**版本变化**：V_1.2（2026-12-03）——阅读顺序第 4 步的现有场景文件清单补入 `10-settings`（此前遗漏，与 `ai-router.md` 场景判定速查表、`scenarios/` 实际文件不一致）。V_1.1（2026-11-19）——硬约束 1 补纯布局容器豁免（页面根容器 / 栅格行列容器允许存在但不得带背景边框内边距；通栏元素用 header/section 不包 wd-panel）；硬约束 5 适用范围明确为「所有功能页面」，工作台与数据分析页不豁免；硬约束 7 与自检清单表格内按钮 / tag 尺寸由 `size="mini"` 修正为 `size="small"`（wd-tag / el-tag 在 Element Plus 2.8 下无 mini 枚举）。V_1.0（2026-11-16）首次创建。

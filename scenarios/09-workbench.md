@@ -1,11 +1,11 @@
 # 场景九：工作台页面（仪表盘 / 首屏聚合页）
 
 > **创建时间**：2026-11-04\
-> **最后修改时间**：2026-12-01\
-> **当前版本**：V\_1.6\
+> **最后修改时间**：2026-12-03\
+> **当前版本**：V\_1.7\
 > **适用对象**：AI 编码助手、开发团队\
 > **核心目标**：工作台 / 仪表盘类页面的布局骨架、六种卡片区块模式、SVG 图表实现与数据接入口径；复杂操作模块的全屏专注见 §9.4；数据分析页（统计中心）的完整要点见 §9.9\
-> **文档简略描述**：本文件是「编码场景指导」的第 9 个子场景（新增场景，非主文档拆分）。参考实现：[ScenarioWorkbenchView.vue](../docs/src/views/ScenarioWorkbenchView.vue)（访问地址 `http://localhost:5003/#/scenario/workbench`，路由名 ScenarioWorkbench）与 [ScenarioStatsView.vue](../docs/src/views/ScenarioStatsView.vue)（访问地址 `http://localhost:5003/#/scenario/stats`，统计中心，参考实现见 §9.9）。小节编号（§x.y）自 §9 起；跨场景引用（如"见 §0.8"）请按编号到对应子文件查阅，编号→文件映射见 [ai-router.md](../ai-router.md)。工作台的数据请求规范见 [ai-api/use-request-guide.md](../ai-api/use-request-guide.md)。
+> **文档简略描述**：本文件是「编码场景指导」的第 9 个子场景（新增场景，非主文档拆分）。参考实现（仓库内文件，不随 npm 包发布）：`docs/src/views/ScenarioWorkbenchView.vue`（访问地址 `http://localhost:5003/#/scenario/workbench`，路由名 ScenarioWorkbench）与 `docs/src/views/ScenarioStatsView.vue`（访问地址 `http://localhost:5003/#/scenario/stats`，统计中心，参考实现见 §9.9）。小节编号（§x.y）自 §9 起；跨场景引用（如"见 §0.8"）请按编号到对应子文件查阅，编号→文件映射见 [ai-router.md](../ai-router.md)。工作台的数据请求规范见 [ai-api/use-request-guide.md](../ai-api/use-request-guide.md)。
 
 ***
 
@@ -143,7 +143,7 @@
 
 ### 9.6 代码示例
 
-以下为精简骨架（完整实现见 [ScenarioWorkbenchView.vue](../docs/src/views/ScenarioWorkbenchView.vue)）：
+以下为精简骨架（完整实现见仓库内文件 `docs/src/views/ScenarioWorkbenchView.vue`，不随 npm 包发布）：
 
 ```html
 <template>
@@ -528,7 +528,7 @@ function exportReport() {
 
 ### 9.9 数据分析页（统计中心）完整要点
 
-以指标浏览、趋势对比、结构占比、下钻明细为主的**数据分析页**（参考实现 [ScenarioStatsView.vue](../docs/src/views/ScenarioStatsView.vue)，访问地址 `http://localhost:5003/#/scenario/stats`）是工作台场景的变体：容器结构、顶部 tips、图表轻量化、状态语义色、tabular-nums 等约定全部复用 §9.1–§9.7，区块结构套 §9.4 ⑦ KPI 指标卡 / ⑧ 榜单卡 / ⑨ 占比环卡。本节补充统计页特有的**页面结构与联动交互**约定。
+以指标浏览、趋势对比、结构占比、下钻明细为主的**数据分析页**（参考实现 `docs/src/views/ScenarioStatsView.vue`，仓库内文件、不随 npm 包发布；访问地址 `http://localhost:5003/#/scenario/stats`）是工作台场景的变体：容器结构、顶部 tips、图表轻量化、状态语义色、tabular-nums 等约定全部复用 §9.1–§9.7，区块结构套 §9.4 ⑦ KPI 指标卡 / ⑧ 榜单卡 / ⑨ 占比环卡。本节补充统计页特有的**页面结构与联动交互**约定。
 
 **页面结构**（自上而下）：
 

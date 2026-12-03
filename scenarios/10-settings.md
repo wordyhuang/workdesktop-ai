@@ -1,11 +1,11 @@
 # 场景十：设置中心页面（个人配置 / 系统偏好）
 
 > **创建时间**：2026-11-25\
-> **最后修改时间**：2026-11-27\
-> **当前版本**：V\_1.2\
+> **最后修改时间**：2026-12-03\
+> **当前版本**：V\_1.3\
 > **适用对象**：AI 编码助手、开发团队\
 > **核心目标**：设置中心类页面的结构骨架、分类导航滚动定位、统一保存留痕、确认机制分级与偏好控件选型\
-> **文档简略描述**：本文件是「编码场景指导」的第 10 个子场景（新增场景，非主文档拆分）。参考实现：[ScenarioSettingsView.vue](../docs/src/views/ScenarioSettingsView.vue)（访问地址 `http://localhost:5003/#/scenario/settings`，路由名 ScenarioSettings）。小节编号（§x.y）自 §10 起；跨场景引用（如"见 §0.8"）请按编号到对应子文件查阅，编号→文件映射见 [ai-router.md](../ai-router.md)。
+> **文档简略描述**：本文件是「编码场景指导」的第 10 个子场景（新增场景，非主文档拆分）。参考实现（仓库内文件，不随 npm 包发布）：`docs/src/views/ScenarioSettingsView.vue`（访问地址 `http://localhost:5003/#/scenario/settings`，路由名 ScenarioSettings）。小节编号（§x.y）自 §10 起；跨场景引用（如"见 §0.8"）请按编号到对应子文件查阅，编号→文件映射见 [ai-router.md](../ai-router.md)。
 
 ***
 

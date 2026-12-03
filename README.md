@@ -3,10 +3,10 @@
   <span>企业级 Vue 3 组件库 · 基于 ElementPlus · HTML 模板友好 / AI 编码友好</span>
 </p>
 
-> 文档版本：V\_1.7 ｜ 创建时间：2026-09-16 22:03:47 ｜ 最后修改时间：2026-11-16
+> 文档版本：V\_1.8 ｜ 创建时间：2026-09-16 22:03:47 ｜ 最后修改时间：2026-12-03
 > 适用对象：使用本库的开发者（人类阅读；AI 助手可直接执行文首提示词，自动安装随包 Skill 并启用）
 > 核心目标：帮助开发者快速了解、安装并上手 WorkDesktop AI
-> 文档简述：项目门面说明，覆盖特性、安装、三种引入方式、全局配置、组件总览、请求核心、Hooks、AI Skill 与本地开发指引。当前库版本：v1.2.15
+> 文档简述：项目门面说明，覆盖特性、安装、三种引入方式、全局配置、组件总览、请求核心、Hooks、AI Skill 与本地开发指引。当前库版本：v1.2.21
 
 ***
 
@@ -346,6 +346,14 @@ python -m http.server 8000
 
 ## 版本变化
 
+- **V\_1.8**（2026-12-03）：相对 V\_1.7 的变化：
+  1. 补齐发布产物类型声明：执行 `npm run build:types` 重新生成 `dist/types/`，使 `package.json` 的 `types` 与全部 `exports.*.types` 指向的 `dist/types/src/**` 实际存在；
+  2. `package.json` 的 `files` 新增 `CONTRIBUTING.md`，消除「参与贡献」章节的包内断链；
+  3. [skills/workdesktop-page/SKILL.md](./skills/workdesktop-page/SKILL.md) 升至 V\_1.2：阅读顺序的场景文件清单补入 `10-settings`；
+  4. [scenarios/09-workbench.md](./scenarios/09-workbench.md) 升至 V\_1.7、[scenarios/10-settings.md](./scenarios/10-settings.md) 升至 V\_1.3：参考实现链接由包外的 `docs/src/views/*.vue` 改为仓库内文件说明（不随 npm 包发布）；
+  5. [ai-router.md](./ai-router.md) 升至 V\_1.20：行首零宽字符清理、场景九覆盖编号修正为 §9.1–§9.9；
+  6. 修复本文件 V\_1.5 / V\_1.2 历史条目中指向已删除文件的死链；
+  7. 头部库版本号对齐当前 package.json v1.2.21。
 - **V\_1.7**（2026-11-16）：相对 V\_1.6 的变化：
   1. 新增随包 AI Skill [skills/workdesktop-page/SKILL.md](./skills/workdesktop-page/SKILL.md)：承载触发描述、结构红线、阅读路由与交付自检，规范正文仍指向 `ai-router.md` / `scenarios/` / `ai-api/`，避免内容漂移；
   2. `package.json` 的 `files` 新增 `skills` 目录，随 npm 包分发；
@@ -357,7 +365,7 @@ python -m http.server 8000
   2. `package.json` 的 `files` 由 `ai-api.md` 改为 `ai-api`（目录随包发布），`prepack` 钩子逻辑不变；
   3. 删除单文件 `ai-api.md`；特性列表、「AI 编码助手」章节改指 ai-api/ 路由。
 - **V\_1.5**（2026-10-14）：相对 V\_1.4 的变化：
-  1. 新增 [ai-api.md](./ai-api.md) 聚合 API 参考：由 `docs/src/api-meta/` 元数据经 `scripts/gen-ai-api.mjs`（`npm run gen:ai-api`）自动生成，覆盖 30 个组件的 Props/Events/Slots/暴露方法/数据类型与 3 个基础设施 API，AI 查精确 API 不再需要读组件源码；
+  1. 新增 `ai-api.md` 聚合 API 参考（该单文件后续已在 V\_1.6 拆分为 `ai-api/` 目录）：由 `docs/src/api-meta/` 元数据经 `scripts/gen-ai-api.mjs`（`npm run gen:ai-api`）自动生成，覆盖 30 个组件的 Props/Events/Slots/暴露方法/数据类型与 3 个基础设施 API，AI 查精确 API 不再需要读组件源码；
   2. `package.json` 的 `files` 新增 `ai-api.md`，`scripts` 新增 `gen:ai-api` 与 `prepack` 钩子（npm pack/publish 前自动重生成，保证与源码同步）；
   3. 特性列表、「AI 编码助手」章节改指 ai-api.md；顺手修正特性表组件数 29 → 30、头部库版本号对齐当前 package.json v1.2.6。
 - **V\_1.4**（2026-10-14）：相对 V\_1.3 的变化：
@@ -369,7 +377,7 @@ python -m http.server 8000
   2. 头部适用对象与「AI 编码助手」章节链接同步指向 ai-router.md；
   3. `package.json` 的 `files` 新增 `ai-router.md`。
 - **V\_1.2**（2026-10-14）：相对 V\_1.1 的变化：
-  1. 「AI 编码助手」章节重写：AI 第一阅读入口由 llms.txt 改为 [scenarios/README.md](./scenarios/README.md) 路由文件（编码场景指导按场景拆分为 9 个子路由，AI 按任务命中场景定位阅读）；llms.txt 保留为组件 API 全量事实参考；
+  1. 「AI 编码助手」章节重写：AI 第一阅读入口由 llms.txt 改为 `scenarios/README.md` 路由文件（该文件后续已在 V\_1.3 调整为由包根 `ai-router.md` 承担）：（编码场景指导按场景拆分为 9 个子路由，AI 按任务命中场景定位阅读）；llms.txt 保留为组件 API 全量事实参考；
   2. 头部适用对象同步更新；
   3. `package.json` 的 `files` 新增 `scenarios` 目录，npm 发布时随包分发。
 - **V\_1.1**（2026-09-24 13:44:41）：对齐库版本 v1.1.1。相对 V\_1.0 的变化：
