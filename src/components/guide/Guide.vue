@@ -561,10 +561,10 @@ defineExpose({
 
 .wd-guide__panel {
   position: absolute;
-  /* 宽度自适应内容：短内容保持 320px 基准，长内容自动加宽至上限 420px；窄屏不超过视口 */
+  /* 宽度自适应内容：短内容保持 320px 基准，长内容自动加宽至上限 440px；窄屏不超过视口 */
   width: max-content;
   min-width: min(320px, calc(100vw - 32px));
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(440px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
@@ -624,8 +624,8 @@ defineExpose({
   gap: 8px;
   margin-top: 16px;
 }
-.wd-guide__footer > * {
-  flex-shrink: 0;
+.wd-guide__skip {
+  flex: none;
 }
 .wd-guide__skip-placeholder {
   width: 40px;
@@ -633,7 +633,12 @@ defineExpose({
 }
 
 .wd-guide__dots {
+  /* 步骤圆点：弹性占据中间区域，步骤多时自动收缩/换行，绝不挤压两侧按钮 */
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
   align-items: center;
 }
@@ -657,6 +662,10 @@ defineExpose({
 .wd-guide__actions {
   display: flex;
   gap: 8px;
+  /* 导航按钮宽度固定，不随圆点/内容收缩，避免文字被挤压 */
+  flex: none;
+  /* 换行到第二行时按钮组右对齐，不贴左边缘 */
+  margin-left: auto;
 }
 
 /* ---------- 指向箭头 ---------- */
