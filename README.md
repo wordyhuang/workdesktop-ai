@@ -3,7 +3,7 @@
   <span>企业级 Vue 3 组件库 · 基于 ElementPlus · HTML 模板友好 / AI 编码友好</span>
 </p>
 
-> 文档版本：V\_1.8 ｜ 创建时间：2026-09-16 22:03:47 ｜ 最后修改时间：2026-12-03
+> 文档版本：V\_1.9 ｜ 创建时间：2026-09-16 22:03:47 ｜ 最后修改时间：2026-12-04
 > 适用对象：使用本库的开发者（人类阅读；AI 助手可直接执行文首提示词，自动安装随包 Skill 并启用）
 > 核心目标：帮助开发者快速了解、安装并上手 WorkDesktop AI
 > 文档简述：项目门面说明，覆盖特性、安装、三种引入方式、全局配置、组件总览、请求核心、Hooks、AI Skill 与本地开发指引。当前库版本：v1.2.21
@@ -28,7 +28,7 @@
 
 <br />
 
-本项目已经在github开源，地址：<https://github.com/wordyhuang/workdesktop-ai>
+本项目已在 GitHub 开源，主仓库地址：<https://github.com/wordyhuang/workdesktop-ai>；备用地址（Gitee）：<https://gitee.com/wordy_huang/workdesktop-ai>
 
 WorkDesktop AI 是一套面向企业后台管理场景的 Vue 3 组件库，在 ElementPlus 之上做「场景化复合封装」：
 
@@ -346,6 +346,7 @@ python -m http.server 8000
 
 ## 版本变化
 
+- **V\_1.9**（2026-12-04）：相对 V\_1.8 的变化：开源仓库地址补充 Gitee 备用地址（<https://gitee.com/wordy_huang/workdesktop-ai>），GitHub 保持为主仓库。
 - **V\_1.8**（2026-12-03）：相对 V\_1.7 的变化：
   1. 补齐发布产物类型声明：执行 `npm run build:types` 重新生成 `dist/types/`，使 `package.json` 的 `types` 与全部 `exports.*.types` 指向的 `dist/types/src/**` 实际存在；
   2. `package.json` 的 `files` 新增 `CONTRIBUTING.md`，消除「参与贡献」章节的包内断链；
