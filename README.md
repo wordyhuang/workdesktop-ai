@@ -3,7 +3,7 @@
   <span>企业级 Vue 3 组件库 · 基于 ElementPlus · HTML 模板友好 / AI 编码友好</span>
 </p>
 
-> 文档版本：V\_1.9 ｜ 创建时间：2026-09-16 22:03:47 ｜ 最后修改时间：2026-12-04
+> 文档版本：V\_1.10 ｜ 创建时间：2026-09-16 22:03:47 ｜ 最后修改时间：2026-12-21
 > 适用对象：使用本库的开发者（人类阅读；AI 助手可直接执行文首提示词，自动安装随包 Skill 并启用）
 > 核心目标：帮助开发者快速了解、安装并上手 WorkDesktop AI
 > 文档简述：项目门面说明，覆盖特性、安装、三种引入方式、全局配置、组件总览、请求核心、Hooks、AI Skill 与本地开发指引。当前库版本：v1.2.21
@@ -28,7 +28,7 @@
 
 <br />
 
-本项目已在 GitHub 开源，主仓库地址：<https://github.com/wordyhuang/workdesktop-ai>；备用地址（Gitee）：<https://gitee.com/wordy_huang/workdesktop-ai>
+官网地址：<https://www.workdesktop.cn/>；本项目已在 GitHub 开源，主仓库地址：<https://github.com/wordyhuang/workdesktop-ai>；备用地址（Gitee）：<https://gitee.com/wordy_huang/workdesktop-ai>
 
 WorkDesktop AI 是一套面向企业后台管理场景的 Vue 3 组件库，在 ElementPlus 之上做「场景化复合封装」：
 
@@ -41,12 +41,12 @@ WorkDesktop AI 是一套面向企业后台管理场景的 Vue 3 组件库，在 
 
 | 能力         | 说明                                                                                                   |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
-| 30 个业务组件   | DataGrid / EditableGrid / Viewer / DataForm / SearchPanel / 8 类按钮 / Drawer / Iframe / Station 整页布局 等 |
+| 31 个业务组件   | DataGrid / EditableGrid / Viewer / DataForm / SearchPanel / 8 类按钮 / Drawer / Iframe / Station 整页布局 / Toolbench 工具台骨架 等 |
 | 三级配置       | 内置默认 → 全局（`app.use` / `window.workDesktopConfig`）→ 组件 props，deep merge                               |
 | 内置 HTTP    | axios 封装：统一封包格式、URL 前缀、Loading、失败/异常提示、请求监听、并发去重、子实例配置；请求核心 `RequestAPI` 公开，支持手动调用 API 请求代码          |
 | 声明式联动      | 属性（`filter` 分组 + `head-refresh-datagrid` 刷新）+ 事件驱动（A+B 混合），无需引入中心化 DSL                               |
 | 组合式 Hooks  | `useRequest` / `useDataGrid` / `useConfig` / `useGlobalConfig` / `useEventBus` / `useGlobalState`    |
-| 双产物 + 按需入口 | `dist/index.esm.js` + `dist/index.umd.js` + 27 个组件子路径入口 + 完整 `.d.ts`                                 |
+| 双产物 + 按需入口 | `dist/index.esm.js` + `dist/index.umd.js` + 32 个组件子路径入口 + 完整 `.d.ts`                                 |
 | 开箱主题       | 14 套预设皮肤一键套用（`theme.skin`）+ 语义色令牌 + El 派生色阶自动推导 + CSS 变量覆盖（优先级 cssVars > colors > skin）              |
 | 测试保障       | vitest + @vue/test-utils：237 用例全通过，行覆盖率 96.6%（阈值 lines/funcs ≥ 80%，branches ≥ 70%）                   |
 
@@ -114,7 +114,7 @@ app.component(WdDataGrid.name, WdDataGrid)
 app.component(WdDataForm.name, WdDataForm)
 ```
 
-方式二：子路径按需入口（27 个子路径，产物与样式都可按组件粒度引入）：
+方式二：子路径按需入口（32 个子路径，产物与样式都可按组件粒度引入）：
 
 ```ts
 import WdDataGrid from 'workdesktop-ai/data-grid'
@@ -123,7 +123,7 @@ import 'workdesktop-ai/data-grid/style.css' // 该组件的样式
 ```
 
 - 子路径命名规则为组件名的 kebab-case：`data-grid` / `data-form` / `drawer-button` / `search-panel` / `station` 等；
-- 其中 14 个组件带独立 `style.css`（data-grid、data-form、editable-grid、drawer、iframe、panel、viewer、station、search-panel、search-item、form-item、auto-complete、image-upload、tips），其余组件无额外样式；
+- 其中 19 个组件带独立 `style.css`（data-grid、data-form、editable-grid、viewer、guide、drawer、iframe、panel、station、toolbench、search-panel、search-item、form-item、auto-complete、image-upload、tips、path、tag、card-rail），其余组件无额外样式；
 - 注意：`WdPopconfirmButton` 没有子路径入口，只从主入口 `import { WdPopconfirmButton } from 'workdesktop-ai'` 引入。
 
 ### 纯 script 直引（UMD，无需构建）
@@ -210,7 +210,7 @@ app.use(WorkDesktop, {
 - 基础控件（按钮、输入框、下拉、表格单元格等）继续使用 ElementPlus，**不重复造轮子**；
 - 本库只做场景化复合与业务约定的封装，宿主对 ElementPlus 的使用方式完全不受影响。
 
-## 组件总览（35 个）
+## 组件总览（36 个）
 
 | 分组          | 组件                                                                                                                                                                                |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -221,7 +221,7 @@ app.use(WorkDesktop, {
 | 容器          | `WdDrawer`（`mode` 切换抽屉/对话框，支持 iframe 宿主）、`WdIframe`（iframe 嵌入与通信）                                                                                                                   |
 | 输入选择（6 个）   | `WdSelect` / `WdAutoComplete` / `WdCheckboxList` / `WdRadioList` / `WdSwitch`（切换即请求，失败自动回滚）/ `WdDateRangePicker`（日期范围选择）                                                                    |
 | 上传          | `WdUpload`（文件）、`WdImageUpload`（图片，强制 image/\*）                                                                                                                                         |
-| 布局          | `WdStation`（管理台整页布局：菜单分组 / 标签页 / 工具栏 / 页脚）                                                                                                                                          |
+| 布局          | `WdStation`（管理台整页布局：菜单分组 / 标签页 / 工具栏 / 页脚）、`WdToolbench`（工具台骨架：左侧功能工具 + 系统工具两段窄栏 + 右侧内容区，面向工具型后台）                                                                                                                                          |
 | 样式          | `WdPanel`（面板：含 fullscreenable 专注模式——原地全屏展开专注操作，状态不重挂载）                                                                                                                  |
 | 页面元素（5 个）   | `WdPath`（导航路径/面包屑：手动路径 / 自动联动 Station 菜单链 + 页面标题链 / 滚动跟随可视区第一个标题）、`WdAnchor`（悬浮快速导航锚点）、`WdTips`（提示图标/提示框）、`WdTag`（彩色标签：12 种预设色 + auto 自动配色）、`WdCardRail`（卡片滑轨：横向分页轨道，单项内容由默认作用域插槽定制） |
 | 核心          | `WdRequester`（命令式请求触发器，v-model 开关语义）                                                                                                                                            |
@@ -346,6 +346,7 @@ python -m http.server 8000
 
 ## 版本变化
 
+- **V\_1.10**（2026-12-21）：相对 V\_1.9 的变化：新增官网地址 <https://www.workdesktop.cn/>。
 - **V\_1.9**（2026-12-04）：相对 V\_1.8 的变化：开源仓库地址补充 Gitee 备用地址（<https://gitee.com/wordy_huang/workdesktop-ai>），GitHub 保持为主仓库。
 - **V\_1.8**（2026-12-03）：相对 V\_1.7 的变化：
   1. 补齐发布产物类型声明：执行 `npm run build:types` 重新生成 `dist/types/`，使 `package.json` 的 `types` 与全部 `exports.*.types` 指向的 `dist/types/src/**` 实际存在；
