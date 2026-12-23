@@ -1,0 +1,28 @@
+import{d as I,r as n,o as _,c as b,a as e,w as a,e as o,b as u,F as k,x as D,f as E,g as i,_ as P}from"./index-D77N2QDW.js";const G={class:"example-page"},J={style:{"margin-bottom":"12px"}},K=`<!-- 加 ref -->
+<wd-data-form ref="createForm" mode="create"
+  submit-api="/user/save" :rules="rules">
+  <template #default="{ model }">
+    <el-form-item label="姓名" prop="name">
+      <el-input v-model="model.name" />
+    </el-form-item>
+    <el-form-item label="部门" prop="dept">
+      <el-select v-model="model.dept">
+        <el-option v-for="d in depts" :key="d" :label="d" :value="d" />
+      </el-select>
+    </el-form-item>
+  </template>
+</wd-data-form>
+
+// 通过 ref 调用方法
+const createForm = ref()
+createForm.value.getFormData()           // -> 当前表单数据副本
+createForm.value.isDirty()               // -> boolean，是否有修改
+await createForm.value.validate()        // -> Promise<boolean>
+createForm.value.resetForm()             // 重置（create 清空 / edit 还原快照）
+await createForm.value.submitForm()      // 校验并提交`,L=`<wd-data-form mode="edit" submit-api="/user/save" :data="editData">
+  <template #default="{ model }">
+    <el-form-item label="姓名" prop="name">
+      <el-input v-model="model.name" />
+    </el-form-item>
+  </template>
+</wd-data-form>`,M=I({__name:"dataform",setup(O){const m=E();async function U(){var t;const r=((t=m.value)==null?void 0:t.getFormData())||{};i.info(`getFormData() => ${JSON.stringify(r)}`)}function x(){var r;i.info((r=m.value)!=null&&r.isDirty()?"isDirty() => 有未保存修改":"isDirty() => 无修改")}async function C(){var t;await((t=m.value)==null?void 0:t.validate())?i.success("validate() 校验通过"):i.warning("validate() 校验未通过")}function z(){var r;(r=m.value)==null||r.resetForm(),i.success("已调用 resetForm()")}const v=["技术部","产品部","设计部","市场部","运营部"],V={name:[{required:!0,message:"请输入姓名",trigger:"blur"}],dept:[{required:!0,message:"请选择部门",trigger:"change"}],email:[{required:!0,message:"请输入邮箱",trigger:"blur"}]},N={id:1,name:"用户1",dept:"技术部",status:1};return(r,t)=>{const q=n("unpack-note"),p=n("el-button"),c=n("el-input"),s=n("el-form-item"),g=n("el-option"),F=n("el-select"),f=n("el-radio"),A=n("el-radio-group"),w=n("wd-data-form"),y=n("demo-block"),B=n("el-switch");return _(),b("div",G,[e(q,null,{default:a(()=>[...t[0]||(t[0]=[o(" 该组件对 API 返回数据中 ",-1),u("code",null,"data",-1),o(" 的解包分两处： ",-1),u("ul",null,[u("li",null,[u("b",null,"加载详情"),o("（"),u("code",null,"api"),o(" 拉取）：把 "),u("code",null,"data"),o(" 整体作为表单对象回填到表单（按字段名浅合并），并通过 "),u("code",null,"load-success"),o(" 事件抛出 "),u("code",null,"data")]),u("li",null,[u("b",null,"提交表单"),o("（"),u("code",null,"submitApi"),o("）：提交后从返回中解出 "),u("code",null,"data"),o("，成功时通过 "),u("code",null,"submit-success"),o(" 事件抛出 "),u("code",null,"data"),o("，失败时通过 "),u("code",null,"submit-fail"),o(" 抛出完整结果")])],-1)])]),_:1}),e(y,{title:"新增模式（create）+ 方法调用",desc:"基于 el-form 自动表单，提交走 submitApi；校验通过才提交。上方按钮演示通过 ref 调用 getFormData() / isDirty() / validate() / resetForm()（提交按钮已内置，submitForm() 亦可手动调用）",code:K},{default:a(()=>[u("div",J,[e(p,{size:"small",onClick:U},{default:a(()=>[...t[1]||(t[1]=[o("getFormData() 取表单数据",-1)])]),_:1}),e(p,{size:"small",onClick:x},{default:a(()=>[...t[2]||(t[2]=[o("isDirty() 是否改动",-1)])]),_:1}),e(p,{size:"small",onClick:C},{default:a(()=>[...t[3]||(t[3]=[o("validate() 校验",-1)])]),_:1}),e(p,{size:"small",onClick:z},{default:a(()=>[...t[4]||(t[4]=[o("resetForm() 重置",-1)])]),_:1})]),e(w,{ref_key:"createForm",ref:m,mode:"create","submit-api":"/user/save","head-close-drawer":!1,rules:V,style:{"max-width":"520px"}},{default:a(({model:d})=>[e(s,{label:"姓名",prop:"name"},{default:a(()=>[e(c,{modelValue:d.name,"onUpdate:modelValue":l=>d.name=l,placeholder:"请输入姓名"},null,8,["modelValue","onUpdate:modelValue"])]),_:2},1024),e(s,{label:"部门",prop:"dept"},{default:a(()=>[e(F,{modelValue:d.dept,"onUpdate:modelValue":l=>d.dept=l,placeholder:"请选择部门",style:{width:"100%"}},{default:a(()=>[(_(),b(k,null,D(v,l=>e(g,{key:l,label:l,value:l},null,8,["label","value"])),64))]),_:1},8,["modelValue","onUpdate:modelValue"])]),_:2},1024),e(s,{label:"角色",prop:"role"},{default:a(()=>[e(A,{modelValue:d.role,"onUpdate:modelValue":l=>d.role=l},{default:a(()=>[e(f,{value:1},{default:a(()=>[...t[5]||(t[5]=[o("管理员",-1)])]),_:1}),e(f,{value:2},{default:a(()=>[...t[6]||(t[6]=[o("编辑",-1)])]),_:1}),e(f,{value:3},{default:a(()=>[...t[7]||(t[7]=[o("访客",-1)])]),_:1})]),_:1},8,["modelValue","onUpdate:modelValue"])]),_:2},1024),e(s,{label:"邮箱",prop:"email"},{default:a(()=>[e(c,{modelValue:d.email,"onUpdate:modelValue":l=>d.email=l,placeholder:"请输入邮箱"},null,8,["modelValue","onUpdate:modelValue"])]),_:2},1024)]),_:1},512)]),_:1}),e(y,{title:"编辑模式（edit）回填",desc:"mode=edit + data 回填初始数据，可改 submitKeys 白名单控制提交字段",code:L},{default:a(()=>[e(w,{mode:"edit","submit-api":"/user/save","head-close-drawer":!1,data:N,rules:V,style:{"max-width":"520px"}},{default:a(({model:d})=>[e(s,{label:"ID",prop:"id"},{default:a(()=>[e(c,{modelValue:d.id,"onUpdate:modelValue":l=>d.id=l,disabled:""},null,8,["modelValue","onUpdate:modelValue"])]),_:2},1024),e(s,{label:"姓名",prop:"name"},{default:a(()=>[e(c,{modelValue:d.name,"onUpdate:modelValue":l=>d.name=l},null,8,["modelValue","onUpdate:modelValue"])]),_:2},1024),e(s,{label:"部门",prop:"dept"},{default:a(()=>[e(F,{modelValue:d.dept,"onUpdate:modelValue":l=>d.dept=l,style:{width:"100%"}},{default:a(()=>[(_(),b(k,null,D(v,l=>e(g,{key:l,label:l,value:l},null,8,["label","value"])),64))]),_:1},8,["modelValue","onUpdate:modelValue"])]),_:2},1024),e(s,{label:"状态",prop:"status"},{default:a(()=>[e(B,{modelValue:d.status,"onUpdate:modelValue":l=>d.status=l,"active-value":1,"inactive-value":0},null,8,["modelValue","onUpdate:modelValue"])]),_:2},1024)]),_:1})]),_:1})])}}}),S=P(M,[["__scopeId","data-v-e37f2bd6"]]);export{S as default};

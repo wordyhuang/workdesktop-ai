@@ -1,0 +1,13 @@
+import{d,r as i,o as r,c as b,a as t,w as o,e as y,t as u,b as _,_ as g}from"./index-D77N2QDW.js";const x={class:"example-page"},m=`<wd-tips tips="悬停提示" />
+<wd-tips type="box" tips="行内文字提示" />
+<wd-tips type="box" icon="WarningFilled" tips="带图标" color="#e6a23c" />`,w=`<wd-tips type="box" bg="primary" tips="主题色浅底" />
+<wd-tips type="box" bg="#FEFEFE" color="#606266" tips="自定义底色" />
+<wd-tips type="box" icon="WarningFilled" bg="#fdf6ec" color="#e6a23c" tips="警告色底" />`,f=`<wd-tips type="box" bg-type="auto" tips="信息提示" />
+<wd-tips type="box" bg-type="auto" icon="WarningFilled" tips="警告提示" />
+<wd-tips type="box" bg-type="auto" icon="QuestionFilled" tips="疑问提示" />
+<wd-tips type="box" bg-type="auto" icon="WarningFilled" color="#7b61ff" tips="自定义 color" />`,F=`<el-table-column label="优惠比例">
+  <template #header>
+    <span>优惠比例</span>
+    <wd-tips type="word" tips="指订单实付金额的返还比例" />
+  </template>
+</el-table-column>`,E=d({__name:"tips",setup(W){const a=[{ratio:10,desc:"普通会员"},{ratio:20,desc:"黄金会员"}];return(h,l)=>{const e=i("wd-tips"),p=i("demo-block"),s=i("el-table-column"),n=i("el-table");return r(),b("div",x,[t(p,{title:"两种模式",desc:"word=悬停图标模式；box=行内文字模式；颜色图标可配",code:m,layout:"row"},{default:o(()=>[t(e,{tips:"这是悬停提示内容"}),t(e,{type:"word",icon:"WarningFilled",tips:"警告提示",color:"#e6a23c"}),t(e,{type:"box",tips:"行内文字提示"}),t(e,{type:"box",icon:"QuestionFilled",tips:"带图标的行内提示",color:"#409eff"})]),_:1}),t(p,{title:"背景样式（bg）",desc:"默认 none 不带背景；primary=主题色浅底；也可传任意 CSS 颜色值",code:w,layout:"row"},{default:o(()=>[t(e,{type:"box",tips:"默认不带背景"}),t(e,{type:"box",bg:"primary",tips:"主题色浅底（primary）"}),t(e,{type:"box",bg:"#FEFEFE",color:"#606266",tips:"自定义底色 #FEFEFE"}),t(e,{type:"box",icon:"WarningFilled",bg:"#fdf6ec",color:"#e6a23c",tips:"警告色底"})]),_:1}),t(p,{title:"自动语义背景（bg-type）",desc:"bg-type=auto 时按 icon 语义自动配浅底与文字色；显式 color 时以其为准。默认 none",code:f,layout:"row"},{default:o(()=>[t(e,{type:"box","bg-type":"auto",tips:"信息提示（InfoFilled）"}),t(e,{type:"box","bg-type":"auto",icon:"WarningFilled",tips:"警告提示（WarningFilled）"}),t(e,{type:"box","bg-type":"auto",icon:"QuestionFilled",tips:"疑问提示（QuestionFilled）"}),t(e,{type:"box","bg-type":"auto",icon:"WarningFilled",color:"#7b61ff",tips:"自定义 color（底色随之）"})]),_:1}),t(p,{title:"表格列提示",desc:"常用于表头/字段说明",code:F,layout:"row"},{default:o(()=>[t(n,{data:a,border:"",size:"small",style:{width:"420px"}},{default:o(()=>[t(s,{label:"字段"},{header:o(()=>[l[0]||(l[0]=_("span",null,"优惠比例",-1)),t(e,{type:"word",tips:"指订单实付金额的返还比例",style:{"margin-left":"6px"}})]),default:o(({row:c})=>[y(u(c.ratio)+"%",1)]),_:1}),t(s,{prop:"desc",label:"说明"})]),_:1})]),_:1})])}}}),C=g(E,[["__scopeId","data-v-4bcc83a2"]]);export{C as default};
