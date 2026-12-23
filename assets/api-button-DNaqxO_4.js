@@ -1,0 +1,14 @@
+import{d as m,r as a,o as w,c as g,a as e,w as n,e as t,b as o,u as f,i as y,g as x,_ as k}from"./index-CP5Z9Bwg.js";const v={class:"example-page"},B=`<wd-api-button type="primary" label="保存配置" :icon="Edit"
+  api="/user/save" :api-param="{ id: 1 }" />`,C=`<wd-api-button type="warning" api="/user/list" :page-loading="true">
+  页面遮罩请求
+</wd-api-button>`,E=`<el-button-group>
+  <wd-api-button type="primary" label="保存" api="/user/save" :api-param="{ id: 1 }" />
+  <wd-confirm-button label="删除" confirm-text="确认删除该用户？"
+    api="/user" api-method="delete" :api-param="{ id: 2 }" />
+  <wd-popconfirm-button label="气泡删除" title="确定删除该用户？"
+    api="/user" api-method="delete" :api-param="{ id: 3 }" />
+  <wd-tips-button label="提示" tips="基于 el-tooltip 的提示按钮" />
+  <wd-drawer-button label="详情" title="用户详情" drawer-size="60%">
+    详情内容（抽屉 / 对话框内渲染）
+  </wd-drawer-button>
+</el-button-group>`,h=m({__name:"api-button",setup(N){function d(){x.info("触发了 click 事件")}return(V,i)=>{const r=a("unpack-note"),l=a("wd-api-button"),p=a("demo-block"),u=a("wd-confirm-button"),s=a("wd-popconfirm-button"),c=a("wd-tips-button"),_=a("wd-drawer-button"),b=a("el-button-group");return w(),g("div",v,[e(r,null,{default:n(()=>[...i[0]||(i[0]=[t(" 该组件点击后发起 API 请求，对返回数据中的 ",-1),o("code",null,"data",-1),t(" 不做字段提取，而是把请求结果通过事件抛出：成功 ",-1),o("code",null,"api-success",-1),t(" 携带 ",-1),o("code",null,"{ data, code, message }",-1),t("、业务失败 ",-1),o("code",null,"api-fail",-1),t(" 携带 ",-1),o("code",null,"{ code, message }",-1),t("、异常 ",-1),o("code",null,"api-exception",-1),t(" 携带 ",-1),o("code",null,"{ error, message }",-1),t("；其中 ",-1),o("code",null,"data",-1),t(" 即后端返回的业务数据本体。 ",-1)])]),_:1}),e(p,{title:"基础用法",desc:"点击发起请求，自动 loading 与成功提示；无 api 时仅触发 click。请求中的 loading 图标只出现在按钮原有的 icon 位（图标被旋转动画替换，结束恢复）；按钮没有配置 icon 时，请求中不显示任何 loading 图标，仅禁用防重复点击",code:B,layout:"row"},{default:n(()=>[e(l,{type:"primary",label:"保存配置",icon:f(y),api:"/user/save","api-param":{id:1}},null,8,["icon"]),e(l,{type:"success",label:"触发导出（无 icon）",api:"/user/export"}),e(l,{label:"无接口按钮（仅事件）",onClick:d})]),_:1}),e(p,{title:"页面级 loading",desc:"page-loading 开启全局遮罩 ElLoading，适合慢请求",code:C,layout:"row"},{default:n(()=>[e(l,{type:"warning",label:"页面遮罩请求",api:"/user/list","page-loading":!0})]),_:1}),e(p,{title:"按钮组（el-button-group）",desc:"所有 Wd 按钮组件均可在 el-button-group 中连排使用，圆角衔接、边框合并、类型分割色与点击能力与原生 el-button 一致",code:E,layout:"row"},{default:n(()=>[e(b,null,{default:n(()=>[e(l,{type:"primary",label:"保存",api:"/user/save","api-param":{id:1}}),e(u,{label:"删除","confirm-text":"确认删除该用户？",api:"/user","api-method":"delete","api-param":{id:2}}),e(s,{label:"气泡删除",title:"确定删除该用户？",api:"/user","api-method":"delete","api-param":{id:3}}),e(c,{label:"提示",tips:"基于 el-tooltip 的提示按钮"}),e(_,{label:"详情",title:"用户详情","drawer-size":"60%"},{default:n(()=>[...i[1]||(i[1]=[o("div",null,"详情内容（抽屉 / 对话框内渲染）",-1)])]),_:1})]),_:1})]),_:1})])}}}),I=k(h,[["__scopeId","data-v-25db2609"]]);export{I as default};
